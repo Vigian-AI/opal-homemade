@@ -49,9 +49,24 @@ Lihat [docs/api-documentation.md](docs/api-documentation.md).
 ## Identitas visual
 Ungu tua, ungu royal, putih, hitam, aksen emas. Tanpa pink, tanpa emoji.
 
+## Menjalankan Frontend
+
+```powershell
+cd frontend
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # build produksi ke folder dist/
+```
+
+`frontend/.env` berisi `VITE_API_URL=http://localhost:3000/api/v1`.
+
+## Halaman
+- Publik: Beranda, Katalog, Detail Produk, Keranjang, Checkout, Pembayaran (upload bukti), Lacak Pesanan.
+- Admin: Login, Dashboard (grafik Recharts), Pesanan, Verifikasi Pembayaran, Produk & Kategori, Jadwal, Produksi, Pickup & Delivery, Pelanggan, Laporan (penjualan + keuangan + pengeluaran), Pengaturan.
+
 ## Status pengerjaan
 - [x] Tahap 1–9: Fondasi backend (DB, auth, katalog, pre-order, pembayaran, order, dashboard/laporan).
-- [ ] Tahap 10 (frontend React): halaman pelanggan + dashboard admin.
+- [x] Frontend React: halaman pelanggan + dashboard admin (build sukses).
 - [ ] Integrasi & deployment.
 
 ## Catatan keamanan

@@ -6,6 +6,7 @@
 BEGIN;
 
 DROP TABLE IF EXISTS admin_activity_logs CASCADE;
+DROP TABLE IF EXISTS product_reviews CASCADE;
 DROP TABLE IF EXISTS store_settings CASCADE;
 DROP TABLE IF EXISTS expenses CASCADE;
 DROP TABLE IF EXISTS expense_categories CASCADE;
@@ -299,5 +300,23 @@ CREATE TABLE admin_activity_logs (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX idx_admin_logs_date ON admin_activity_logs(created_at);
+
+-- ============================================================
+-- ULASAN PRODUK (verified purchase)
+-- ============================================================
+CREATE TABLE product_reviews (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  product_id BIGINT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  order_id BIGINT NOT NULL REFERENCES orders(id) ON DELETE RESTRICT,
+  customer_id BIGINT REFERENCES customers(id) ON DELETE SET NULL,
+  variant_id BIGINT REFERENCES product_variants(id) ON DELETE SET NULL,
+  author_name VARCHAR(100) NOT NULL,
+  rating SMALLINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  comment TEXT,
+  is_verified BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE(order_id, product_id)
+);
+CREATE INDEX idx_reviews_product ON product_reviews(product_id);
 
 COMMIT;

@@ -9,6 +9,7 @@ import { created, success } from "../utils/response.js";
 import * as adminService from "../services/admin.service.js";
 import * as orderService from "../services/order.service.js";
 import * as productService from "../services/product.service.js";
+import * as reviewService from "../services/review.service.js";
 
 const router = Router();
 
@@ -254,6 +255,23 @@ router.delete(
   asyncHandler(async (req, res) => {
     await productService.deleteVariant(req.params.id);
     success(res, null, "Varian dihapus");
+  })
+);
+
+// ---------- Ulasan Produk ----------
+router.get(
+  "/reviews",
+  asyncHandler(async (req, res) => {
+    success(res, await reviewService.listAll());
+  })
+);
+
+router.delete(
+  "/reviews/:id",
+  authorize("owner", "admin"),
+  asyncHandler(async (req, res) => {
+    await reviewService.remove(req.params.id);
+    success(res, null, "Ulasan dihapus");
   })
 );
 

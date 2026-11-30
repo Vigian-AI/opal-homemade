@@ -1,8 +1,9 @@
 import { Router } from "express";
 import { asyncHandler } from "../middlewares/error.middleware.js";
 import { requireFields } from "../validators/common.validator.js";
-import { success } from "../utils/response.js";
+import { created, success } from "../utils/response.js";
 import * as service from "../services/product.service.js";
+import * as reviewService from "../services/review.service.js";
 
 const router = Router();
 
@@ -23,6 +24,23 @@ router.get(
   "/:idOrSlug",
   asyncHandler(async (req, res) => {
     success(res, await service.getProduct(req.params.idOrSlug));
+  })
+);
+
+// Ulasan produk (publik)
+router.get(
+  "/:idOrSlug/reviews",
+  asyncHandler(async (req, res) => {
+    const product = await service.getProduct(req.params.idOrSlug);
+    success(res, await reviewService.listByProduct(product.id));
+  })
+);
+
+router.post(
+  "/:idOrSlug/reviews",
+  asyncHandler(async (req, res) => {
+    const product = await service.getProduct(req.params.idOrSlug);
+    created(res, await reviewService.submit(product.id, req.body), "Ulasan ditambahkan");
   })
 );
 
