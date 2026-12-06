@@ -67,11 +67,18 @@ CREATE TABLE customers (
   id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   name VARCHAR(100) NOT NULL,
   whatsapp VARCHAR(20) NOT NULL,
-  email VARCHAR(150),
+  email VARCHAR(150) UNIQUE,
+  password_hash TEXT,
+  email_verified BOOLEAN NOT NULL DEFAULT FALSE,
+  phone_verified BOOLEAN NOT NULL DEFAULT FALSE,
+  verification_token VARCHAR(100),
+  verification_expires TIMESTAMPTZ,
+  auth_provider VARCHAR(20) DEFAULT 'local',
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX idx_customers_whatsapp ON customers(whatsapp);
+CREATE INDEX idx_customers_verification_token ON customers(verification_token);
 
 -- ============================================================
 -- KATALOG PRODUK

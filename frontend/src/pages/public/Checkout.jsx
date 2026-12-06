@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { catalogApi, orderApi, rupiah, formatDate } from "../../services/apiService";
+import { useNavigate, useLocation } from "react-router-dom";
+import { catalogApi, orderApi, customerAuthApi, rupiah, formatDate } from "../../services/apiService";
 import { useCart } from "../../contexts/CartContext";
+import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../components/common/Toast";
 import { EmptyState, Spinner } from "../../components/common/Badges";
 
 export default function Checkout() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { customer, isCustomerLoggedIn } = useAuth();
   const { items, subtotal, count, clear } = useCart();
   const toast = useToast();
 
@@ -31,6 +34,13 @@ export default function Checkout() {
   const deliveryFee = form.fulfillment_method === "delivery" ? 15000 : 0;
   const total = subtotal + deliveryFee;
 
+  // Redirect to login if not logged in
+  useEffect(() => {
+    if (!isCustomerLoggedIn) {
+      navigate("/login", { state: { from: location }, replace: true });
+    }
+  }, [isCustomerLoggedIn, navigate, location]);
+
   useEffect(() => {
     catalogApi
       .schedules()
@@ -38,6 +48,18 @@ export default function Checkout() {
       .catch(() => setSchedules([]))
       .finally(() => setLoading(false));
   }, []);
+
+  // Sync form with customer data when customer changes
+  useEffect(() => {
+    if (customer) {
+      setForm((f) => ({
+        ...f,
+        name: customer.name || f.name,
+        whatsapp: customer.whatsapp || f.whatsapp,
+        email: customer.email || f.email,
+      }));
+    }
+  }, [customer]);
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
@@ -61,11 +83,15 @@ export default function Checkout() {
       toast.error("Pilih tanggal & jam penerimaan");
       return;
     }
+    if (!customer) {
+      toast.error("Silakan login terlebih dahulu");
+      return;
+    }
     setSubmitting(true);
     try {
       const payload = {
         items: items.map((i) => ({ variant_id: i.variant_id, quantity: i.quantity })),
-        customer: { name: form.name, whatsapp: form.whatsapp, email: form.email || null },
+        customer_id: customer.id,
         schedule_id: Number(form.schedule_id),
         fulfillment_method: form.fulfillment_method,
         customer_note: form.customer_note || null,
@@ -104,6 +130,18 @@ export default function Checkout() {
     );
   }
 
+  // Show loading/login message if not logged in yet
+  if (!isCustomerLoggedIn) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <div className="card p-8 text-center max-w-md">
+          <div className="animate-spin rounded-full h-12 w-12 border-4 border-brand border-t-transparent mx-auto mb-4" />
+          <p className="text-gray-600">Mengarahkan ke halaman login...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <form onSubmit={onSubmit} className="grid gap-6 lg:grid-cols-3">
       <div className="space-y-5 lg:col-span-2">
@@ -112,11 +150,25 @@ export default function Checkout() {
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="label">Nama</label>
-              <input className="input" value={form.name} onChange={set("name")} required />
+              <input
+                className="input"
+                value={form.name}
+                onChange={set("name")}
+                required
+                readOnly
+              />
+              <p className="mt-1 text-xs text-gray-500">Diambil dari akun Anda</p>
             </div>
             <div>
               <label className="label">Nomor WhatsApp</label>
-              <input className="input" value={form.whatsapp} onChange={set("whatsapp")} required />
+              <input
+                className="input"
+                value={form.whatsapp}
+                onChange={set("whatsapp")}
+                required
+                readOnly
+              />
+              <p className="mt-1 text-xs text-gray-500">Diambil dari akun Anda</p>
             </div>
             <div className="sm:col-span-2">
               <label className="label">Email (opsional)</label>
@@ -151,11 +203,22 @@ export default function Checkout() {
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <div>
                 <label className="label">Nama Penerima</label>
-                <input className="input" value={form.recipient_name} onChange={set("recipient_name")} required />
+                <input
+                  className="input"
+                  value={form.recipient_name}
+                  onChange={set("recipient_name")}
+                  required
+                  defaultValue={customer?.name || ""}
+                />
               </div>
               <div>
                 <label className="label">Telepon Penerima</label>
-                <input className="input" value={form.recipient_phone} onChange={set("recipient_phone")} />
+                <input
+                  className="input"
+                  value={form.recipient_phone}
+                  onChange={set("recipient_phone")}
+                  defaultValue={customer?.whatsapp || ""}
+                />
               </div>
               <div className="sm:col-span-2">
                 <label className="label">Alamat</label>

@@ -22,7 +22,7 @@ const loadVariants = async (client, items) => {
 };
 
 export const checkout = async (payload) => {
-  const { items, customer, schedule_id, fulfillment_method, customer_note } = payload;
+  const { items, customer_id, schedule_id, fulfillment_method, customer_note } = payload;
 
   if (!Array.isArray(items) || items.length === 0) {
     throw new ApiError(400, "Keranjang kosong, minimal 1 produk");
@@ -30,11 +30,10 @@ export const checkout = async (payload) => {
   if (!["pickup", "delivery"].includes(fulfillment_method)) {
     throw new ApiError(400, "Metode penerimaan harus pickup atau delivery");
   }
-  if (!customer?.name || !customer?.whatsapp) {
-    throw new ApiError(400, "Nama dan nomor WhatsApp wajib diisi");
+  if (!customer_id) {
+    throw new ApiError(400, "Customer ID wajib diisi");
   }
 
-  const whatsapp = validateWhatsapp(customer.whatsapp);
   const op = await getOperationalSettings();
 
   if (fulfillment_method === "pickup" && !op.allow_pickup) {
@@ -95,12 +94,11 @@ export const checkout = async (payload) => {
     const orderCode = generateOrderCode();
     const expiresAt = new Date(Date.now() + expiryHours * 60 * 60 * 1000);
 
-    // 4. Customer (reuse by whatsapp).
-    const customerRow = await repo.findOrCreateCustomer(client, {
-      name: customer.name,
-      whatsapp,
-      email: customer.email,
-    });
+    // 4. Verify customer exists
+    const customerRow = await repo.findCustomerById(client, customer_id);
+    if (!customerRow) {
+      throw new ApiError(404, "Customer tidak ditemukan");
+    }
 
     // 5. Simpan order.
     const order = await repo.insertOrder(client, {
@@ -127,7 +125,7 @@ export const checkout = async (payload) => {
       await repo.insertDelivery(client, {
         order_id: order.id,
         recipient_name: payload.delivery.recipient_name,
-        recipient_phone: payload.delivery.recipient_phone || whatsapp,
+        recipient_phone: payload.delivery.recipient_phone || customerRow.whatsapp,
         address: payload.delivery.address,
         city: payload.delivery.city,
         postal_code: payload.delivery.postal_code,

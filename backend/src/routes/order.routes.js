@@ -1,23 +1,35 @@
 import { Router } from "express";
 import { asyncHandler } from "../middlewares/error.middleware.js";
+import { authenticateCustomer } from "../middlewares/customerAuth.middleware.js";
 import { created, success } from "../utils/response.js";
 import * as service from "../services/order.service.js";
 
 const router = Router();
 
-// Checkout publik (tanpa login)
+// Checkout - requires customer authentication
 router.post(
   "/",
+  authenticateCustomer,
   asyncHandler(async (req, res) => {
-    created(res, await service.checkout(req.body), "Pesanan berhasil dibuat");
+    const payload = { ...req.body, customer_id: req.customer.id };
+    created(res, await service.checkout(payload), "Pesanan berhasil dibuat");
   })
 );
 
-// Pelacakan publik: kode pesanan + WhatsApp
+// Pelacakan publik: kode pesanan + WhatsApp (tidak perlu login)
 router.get(
   "/track",
   asyncHandler(async (req, res) => {
     success(res, await service.track(req.query));
+  })
+);
+
+// Get customer's own orders
+router.get(
+  "/my-orders",
+  authenticateCustomer,
+  asyncHandler(async (req, res) => {
+    success(res, await service.listOrders({ customer_id: req.customer.id }));
   })
 );
 

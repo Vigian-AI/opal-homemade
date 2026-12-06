@@ -13,6 +13,14 @@ export const findOrCreateCustomer = async (client, { name, whatsapp, email }) =>
   return created.rows[0];
 };
 
+export const findCustomerById = async (client, id) => {
+  const { rows } = await client.query(
+    `SELECT id, name, whatsapp, email FROM customers WHERE id = $1`,
+    [id]
+  );
+  return rows[0] || null;
+};
+
 export const insertOrder = async (client, order) => {
   const { rows } = await client.query(
     `INSERT INTO orders

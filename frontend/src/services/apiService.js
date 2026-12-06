@@ -14,6 +14,17 @@ export const authApi = {
   me: () => api.get("/auth/me").then((r) => r.data.data),
 };
 
+export const customerAuthApi = {
+  register: (data) => api.post("/customers/register", data).then((r) => r.data.data),
+  login: (identifier, password) => api.post("/customers/login", { identifier, password }).then((r) => r.data.data),
+  me: () => api.get("/customers/me").then((r) => r.data.data),
+  verifyEmail: (token) => api.get("/customers/verify/email", { params: { token } }).then((r) => r.data.data),
+  verifyPhone: (token) => api.get("/customers/verify/phone", { params: { token } }).then((r) => r.data.data),
+  resendVerification: (identifier) => api.post("/customers/verify/resend", { identifier }).then((r) => r.data.data),
+  updateProfile: (data) => api.patch("/customers/me", data).then((r) => r.data.data),
+  changePassword: (currentPassword, newPassword) => api.post("/customers/change-password", { currentPassword, newPassword }).then((r) => r.data.data),
+};
+
 export const catalogApi = {
   products: (params) => api.get("/products", { params }).then((r) => r.data.data),
   product: (idOrSlug) => api.get(`/products/${idOrSlug}`).then((r) => r.data.data),
@@ -29,6 +40,7 @@ export const orderApi = {
   checkout: (payload) => api.post("/orders", payload).then((r) => r.data.data),
   track: (order_code, whatsapp) =>
     api.get("/orders/track", { params: { order_code, whatsapp } }).then((r) => r.data.data),
+  myOrders: () => api.get("/orders/my-orders").then((r) => r.data.data),
   uploadPayment: (formData) =>
     api.post("/payments", formData, { headers: { "Content-Type": "multipart/form-data" } }).then((r) => r.data.data),
 };

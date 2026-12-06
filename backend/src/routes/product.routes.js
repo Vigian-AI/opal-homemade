@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { asyncHandler } from "../middlewares/error.middleware.js";
+import { authenticateCustomer } from "../middlewares/customerAuth.middleware.js";
 import { requireFields } from "../validators/common.validator.js";
 import { created, success } from "../utils/response.js";
 import * as service from "../services/product.service.js";
@@ -27,7 +28,7 @@ router.get(
   })
 );
 
-// Ulasan produk (publik)
+// Ulasan produk (publik - bisa dilihat semua)
 router.get(
   "/:idOrSlug/reviews",
   asyncHandler(async (req, res) => {
@@ -36,11 +37,13 @@ router.get(
   })
 );
 
+// Submit ulasan - requires customer authentication
 router.post(
   "/:idOrSlug/reviews",
+  authenticateCustomer,
   asyncHandler(async (req, res) => {
     const product = await service.getProduct(req.params.idOrSlug);
-    created(res, await reviewService.submit(product.id, req.body), "Ulasan ditambahkan");
+    created(res, await reviewService.submit(product.id, { ...req.body, customer_id: req.customer.id }), "Ulasan ditambahkan");
   })
 );
 

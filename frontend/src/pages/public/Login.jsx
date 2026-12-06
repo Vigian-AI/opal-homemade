@@ -1,0 +1,191 @@
+import { useState } from "react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
+import { useAuth } from "../../contexts/AuthContext";
+import { useToast } from "../../components/common/Toast";
+
+export default function Login() {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { customerLogin, customerRegister, isCustomerLoggedIn } = useAuth();
+  const toast = useToast();
+
+  const [isRegister, setIsRegister] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const [form, setForm] = useState({
+    name: "",
+    whatsapp: "",
+    email: "",
+    password: "",
+    confirmPassword: "",
+  });
+
+  const from = location.state?.from?.pathname || "/";
+
+  if (isCustomerLoggedIn) {
+    return <Navigate to={from} replace />;
+  }
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      if (isRegister) {
+        if (form.password !== form.confirmPassword) {
+          toast.error("Password tidak cocok");
+          setLoading(false);
+          return;
+        }
+        if (form.password.length < 6) {
+          toast.error("Password minimal 6 karakter");
+          setLoading(false);
+          return;
+        }
+        const result = await customerRegister({
+          name: form.name,
+          whatsapp: form.whatsapp,
+          email: form.email || undefined,
+          password: form.password,
+        });
+        if (result.requiresVerification) {
+          toast.success("Registrasi berhasil! Silakan cek email/telepon untuk verifikasi.");
+          navigate("/verifikasi", { state: { email: form.email, whatsapp: form.whatsapp } });
+        } else {
+          toast.success("Registrasi berhasil!");
+          navigate(from, { replace: true });
+        }
+      } else {
+        await customerLogin(form.whatsapp, form.password);
+        toast.success("Login berhasil!");
+        navigate(from, { replace: true });
+      }
+    } catch (err) {
+      toast.error(err.message || "Terjadi kesalahan");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const setField = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-md w-full space-y-8">
+        <div>
+          <Link to="/" className="block text-center">
+            <img className="mx-auto h-12 w-auto" src="/logo.svg" alt="Homemade Opal" />
+          </Link>
+          <h2 className="mt-6 text-center text-3xl font-bold text-brand-dark">
+            {isRegister ? "Buat Akun" : "Masuk ke Akun"}
+          </h2>
+          <p className="mt-2 text-center text-sm text-gray-600">
+            {isRegister
+              ? "Daftar untuk checkout cepat & menulis ulasan"
+              : "Masuk untuk melanjutkan checkout atau menulis ulasan"}
+          </p>
+        </div>
+
+        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
+          {isRegister && (
+            <div>
+              <label className="label">Nama Lengkap</label>
+              <input
+                className="input"
+                value={form.name}
+                onChange={setField("name")}
+                required
+                autoComplete="name"
+              />
+            </div>
+          )}
+
+          <div>
+            <label className="label">Nomor WhatsApp</label>
+            <input
+              className="input"
+              value={form.whatsapp}
+              onChange={setField("whatsapp")}
+              required
+              placeholder="08xxxxxxxxxx"
+              autoComplete="tel"
+            />
+          </div>
+
+          {isRegister && (
+            <div>
+              <label className="label">Email (opsional)</label>
+              <input
+                className="input"
+                value={form.email}
+                onChange={setField("email")}
+                type="email"
+                placeholder="email@domain.com"
+                autoComplete="email"
+              />
+            </div>
+          )}
+
+          <div>
+            <label className="label">Password</label>
+            <input
+              className="input"
+              value={form.password}
+              onChange={setField("password")}
+              type="password"
+              required
+              autoComplete={isRegister ? "new-password" : "current-password"}
+              minLength={6}
+            />
+          </div>
+
+          {isRegister && (
+            <div>
+              <label className="label">Konfirmasi Password</label>
+              <input
+                className="input"
+                value={form.confirmPassword}
+                onChange={setField("confirmPassword")}
+                type="password"
+                required
+                autoComplete="new-password"
+              />
+            </div>
+          )}
+
+          <div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="btn-primary w-full"
+            >
+              {loading ? "Memproses..." : isRegister ? "Daftar" : "Masuk"}
+            </button>
+          </div>
+        </form>
+
+        <p className="text-center text-sm text-gray-600">
+          {isRegister ? "Sudah punya akun? " : "Belum punya akun? "}
+          <button
+            type="button"
+            onClick={() => setIsRegister((v) => !v)}
+            className="text-brand hover:underline font-medium"
+          >
+            {isRegister ? "Masuk" : "Daftar"}
+          </button>
+        </p>
+
+        <p className="text-center text-xs text-gray-500">
+          Dengan melanjutkan, Anda menyetujui
+          <Link to="/syarat-ketentuan" className="text-brand hover:underline">
+            Syarat & Ketentuan
+          </Link>{" "}
+          dan
+          <Link to="/kebijakan-privasi" className="text-brand hover:underline">
+            Kebijakan Privasi
+          </Link>
+        </p>
+      </div>
+    </div>
+  );
+}

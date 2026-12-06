@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 import PublicLayout from "./components/layout/PublicLayout";
 import AdminLayout from "./components/layout/AdminLayout";
 import ProtectedRoute from "./components/ProtectedRoute";
+import CustomerProtectedRoute from "./components/CustomerProtectedRoute";
 
 import Home from "./pages/public/Home";
 import Catalog from "./pages/public/Catalog";
@@ -10,8 +11,10 @@ import Cart from "./pages/public/Cart";
 import Checkout from "./pages/public/Checkout";
 import Payment from "./pages/public/Payment";
 import Tracking from "./pages/public/Tracking";
+import Login from "./pages/public/Login";
+import Verification from "./pages/public/Verification";
 
-import Login from "./pages/admin/Login";
+import AdminLogin from "./pages/admin/Login";
 import Dashboard from "./pages/admin/Dashboard";
 import Orders from "./pages/admin/Orders";
 import OrderDetail from "./pages/admin/OrderDetail";
@@ -36,6 +39,8 @@ export default function App() {
         <Route path="/checkout" element={<Checkout />} />
         <Route path="/pembayaran/:orderId" element={<Payment />} />
         <Route path="/lacak" element={<Tracking />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/verifikasi" element={<Verification />} />
       </Route>
 
       <Route path="/admin/login" element={<Login />} />

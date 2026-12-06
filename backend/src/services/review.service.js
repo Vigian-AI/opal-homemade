@@ -1,5 +1,4 @@
 import { ApiError } from "../middlewares/error.middleware.js";
-import { normalizeWhatsapp } from "../validators/common.validator.js";
 import * as repo from "../repositories/review.repository.js";
 
 export const listByProduct = async (productId) => {
@@ -11,21 +10,28 @@ export const listByProduct = async (productId) => {
 };
 
 export const submit = async (productId, payload) => {
-  const { order_code, whatsapp, rating, comment } = payload;
-  if (!order_code || !whatsapp) {
-    throw new ApiError(400, "Kode pesanan dan nomor WhatsApp wajib diisi");
+  const { customer_id, order_id, rating, comment } = payload;
+  if (!customer_id) {
+    throw new ApiError(400, "Customer ID wajib diisi");
   }
   const rate = Number(rating);
   if (!Number.isInteger(rate) || rate < 1 || rate > 5) {
     throw new ApiError(400, "Rating harus 1-5");
   }
 
-  const whatsappNorm = normalizeWhatsapp(whatsapp);
-  const purchase = await repo.findVerifiedPurchase(order_code, whatsappNorm, productId);
+  // If order_id provided, verify it belongs to the customer and is paid
+  let purchase = null;
+  if (order_id) {
+    purchase = await repo.findVerifiedPurchaseByOrderId(order_id, customer_id, productId);
+  } else {
+    // Find any verified purchase for this product by this customer
+    purchase = await repo.findVerifiedPurchaseByCustomer(customer_id, productId);
+  }
+
   if (!purchase) {
     throw new ApiError(
       403,
-      "Ulasan hanya untuk pembeli produk ini yang pembayarannya sudah lunas (kode pesanan & WhatsApp harus cocok)"
+      "Ulasan hanya untuk pembeli produk ini yang pembayarannya sudah lunas"
     );
   }
 

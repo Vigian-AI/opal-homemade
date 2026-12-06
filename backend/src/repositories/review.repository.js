@@ -43,6 +43,45 @@ export const findVerifiedPurchase = async (orderCode, whatsapp, productId) => {
   return rows[0] || null;
 };
 
+// Cari pembelian terverifikasi berdasarkan order_id dan customer_id
+export const findVerifiedPurchaseByOrderId = async (orderId, customerId, productId) => {
+  const { rows } = await query(
+    `SELECT o.id AS order_id, o.customer_id, oi.variant_id,
+       oi.product_name, oi.variant_name, c.name AS customer_name
+     FROM orders o
+     JOIN customers c ON c.id = o.customer_id
+     JOIN order_items oi ON oi.order_id = o.id
+     JOIN product_variants pv ON pv.id = oi.variant_id
+     WHERE o.id = $1
+       AND o.customer_id = $2
+       AND pv.product_id = $3
+       AND o.payment_status = 'paid'
+     ORDER BY oi.id ASC
+     LIMIT 1`,
+    [orderId, customerId, productId]
+  );
+  return rows[0] || null;
+};
+
+// Cari pembelian terverifikasi mana pun oleh customer untuk produk ini
+export const findVerifiedPurchaseByCustomer = async (customerId, productId) => {
+  const { rows } = await query(
+    `SELECT o.id AS order_id, o.customer_id, oi.variant_id,
+       oi.product_name, oi.variant_name, c.name AS customer_name
+     FROM orders o
+     JOIN customers c ON c.id = o.customer_id
+     JOIN order_items oi ON oi.order_id = o.id
+     JOIN product_variants pv ON pv.id = oi.variant_id
+     WHERE o.customer_id = $1
+       AND pv.product_id = $2
+       AND o.payment_status = 'paid'
+     ORDER BY o.created_at DESC
+     LIMIT 1`,
+    [customerId, productId]
+  );
+  return rows[0] || null;
+};
+
 export const createReview = async (data) => {
   const { rows } = await query(
     `INSERT INTO product_reviews

@@ -4,6 +4,7 @@ import { env } from "./config/env.js";
 import { errorMiddleware, notFound } from "./middlewares/error.middleware.js";
 
 import authRoutes from "./routes/auth.routes.js";
+import customerAuthRoutes from "./routes/customerAuth.routes.js";
 import productRoutes from "./routes/product.routes.js";
 import categoryRoutes from "./routes/category.routes.js";
 import scheduleRoutes from "./routes/schedule.routes.js";
@@ -23,6 +24,7 @@ app.get("/api/v1/health", (req, res) => {
 });
 
 app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/customers", customerAuthRoutes);
 app.use("/api/v1/products", productRoutes);
 app.use("/api/v1/categories", categoryRoutes);
 app.use("/api/v1/schedules", scheduleRoutes);
