@@ -56,7 +56,8 @@ export default function Login() {
           navigate(from, { replace: true });
         }
       } else {
-        await customerLogin(form.whatsapp, form.password);
+        const identifier = form.email || form.whatsapp;
+        await customerLogin(identifier, form.password);
         toast.success("Login berhasil!");
         navigate(from, { replace: true });
       }
@@ -100,17 +101,37 @@ export default function Login() {
             </div>
           )}
 
-          <div>
-            <label className="label">Nomor WhatsApp</label>
-            <input
-              className="input"
-              value={form.whatsapp}
-              onChange={setField("whatsapp")}
-              required
-              placeholder="08xxxxxxxxxx"
-              autoComplete="tel"
-            />
-          </div>
+          {!isRegister && (
+            <div>
+              <label className="label">Email atau Nomor WhatsApp</label>
+              <input
+                className="input"
+                value={form.email || form.whatsapp}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val.includes("@")) setForm((f) => ({ ...f, email: val, whatsapp: "" }));
+                  else setForm((f) => ({ ...f, whatsapp: val, email: "" }));
+                }}
+                required
+                placeholder="email@domain.com atau 08xxxxxxxxxx"
+                autoComplete="username"
+              />
+            </div>
+          )}
+
+          {isRegister && (
+            <div>
+              <label className="label">Nomor WhatsApp</label>
+              <input
+                className="input"
+                value={form.whatsapp}
+                onChange={setField("whatsapp")}
+                required
+                placeholder="08xxxxxxxxxx"
+                autoComplete="tel"
+              />
+            </div>
+          )}
 
           {isRegister && (
             <div>
