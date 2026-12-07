@@ -11,6 +11,8 @@ export default function Login() {
 
   const [isRegister, setIsRegister] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const [form, setForm] = useState({
     name: "",
@@ -147,30 +149,44 @@ export default function Login() {
             </div>
           )}
 
-          <div>
+          <div className="relative">
             <label className="label">Password</label>
             <input
-              className="input"
+              className="input pr-10"
               value={form.password}
               onChange={setField("password")}
-              type="password"
+              type={showPassword ? "text" : "password"}
               required
               autoComplete={isRegister ? "new-password" : "current-password"}
               minLength={6}
             />
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-brand"
+            >
+              {showPassword ? "🙈" : "👁️"}
+            </button>
           </div>
 
           {isRegister && (
-            <div>
+            <div className="relative">
               <label className="label">Konfirmasi Password</label>
               <input
-                className="input"
+                className="input pr-10"
                 value={form.confirmPassword}
                 onChange={setField("confirmPassword")}
-                type="password"
+                type={showConfirmPassword ? "text" : "password"}
                 required
                 autoComplete="new-password"
               />
+              <button
+                type="button"
+                onClick={() => setShowConfirmPassword((v) => !v)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-brand"
+              >
+                {showConfirmPassword ? "🙈" : "👁️"}
+              </button>
             </div>
           )}
 
