@@ -4,7 +4,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../components/common/Toast";
 
 export default function Login() {
-  const { login } = useAuth();
+  const { adminLogin } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
@@ -17,7 +17,7 @@ export default function Login() {
     e.preventDefault();
     setLoading(true);
     try {
-      await login(email, password);
+      await adminLogin(email, password);
       toast.success("Login berhasil");
       const to = location.state?.from?.pathname || "/admin";
       navigate(to, { replace: true });
