@@ -9,7 +9,9 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem("opal_token");
+  const isAdminRoute = config.url?.startsWith("/auth") || config.url?.startsWith("/admin");
+  const tokenKey = isAdminRoute ? "opal_admin_token" : "opal_customer_token";
+  const token = localStorage.getItem(tokenKey);
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });

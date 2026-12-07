@@ -43,7 +43,7 @@ export default function App() {
         <Route path="/verifikasi" element={<Verification />} />
       </Route>
 
-      <Route path="/admin/login" element={<Login />} />
+      <Route path="/admin/login" element={<AdminLogin />} />
       <Route
         path="/admin"
         element={
