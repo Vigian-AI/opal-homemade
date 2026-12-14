@@ -1,0 +1,22 @@
+{
+  "name": "Homemade Opal — Bolu & Bolen",
+  "short_name": "Homemade Opal",
+  "description": "Website katalog dan Pre-Order kue Bolu & Bolen Homemade Opal.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF8FB",
+  "theme_color": "#732B88",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

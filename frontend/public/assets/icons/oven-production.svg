@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" role="img" aria-label="Produksi">
+  <rect x="4" y="4.5" width="16" height="15.5" rx="2.5" fill="#F6EFF9" stroke="#732B88" stroke-width="1.75"/>
+  <path d="M4 9h16" stroke="#732B88" stroke-width="1.5"/>
+  <circle cx="7.5" cy="6.8" r="0.9" fill="#E5B80B"/>
+  <circle cx="10.5" cy="6.8" r="0.9" fill="#E5B80B"/>
+  <rect x="14" y="6.1" width="3.5" height="1.4" rx="0.7" fill="#431654"/>
+  <rect x="7" y="11.5" width="10" height="6" rx="1.2" fill="#FFF6CC" stroke="#B8860B" stroke-width="1.4"/>
+  <path d="M9.5 15.2c.8-.9 1.7-.9 2.5 0 .8-.9 1.7-.9 2.5 0" stroke="#732B88" stroke-width="1.4" stroke-linecap="round"/>
+</svg>

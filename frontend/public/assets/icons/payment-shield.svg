@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" role="img" aria-label="Pembayaran Aman">
+  <path d="M12 3 4.5 6.2v5.4c0 4.6 3.1 8.2 7.5 9.4 4.4-1.2 7.5-4.8 7.5-9.4V6.2L12 3Z" fill="#F6EFF9" stroke="#732B88" stroke-width="1.75" stroke-linejoin="round"/>
+  <circle cx="12" cy="11.8" r="3.6" fill="#FFF6CC" stroke="#E5B80B" stroke-width="1.4"/>
+  <path d="m10.4 11.8 1.1 1.1 2.2-2.3" stroke="#431654" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

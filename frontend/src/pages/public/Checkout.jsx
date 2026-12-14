@@ -5,6 +5,7 @@ import { useCart } from "../../contexts/CartContext";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../components/common/Toast";
 import { EmptyState, Spinner } from "../../components/common/Badges";
+import BrandIcon from "../../components/common/BrandIcon";
 
 export default function Checkout() {
   const navigate = useNavigate();
@@ -119,11 +120,13 @@ export default function Checkout() {
   if (count === 0) {
     return (
       <EmptyState
+        illustration="empty-cart"
         title="Keranjang kosong"
         desc="Tambahkan produk sebelum checkout."
         action={
           <a href="/katalog" className="btn-primary mt-2">
-            Lihat Katalog
+            <BrandIcon name="catalog" size={17} />
+            <span>Lihat Katalog</span>
           </a>
         }
       />
@@ -146,7 +149,10 @@ export default function Checkout() {
     <form onSubmit={onSubmit} className="grid gap-6 lg:grid-cols-3">
       <div className="space-y-5 lg:col-span-2">
         <div className="card p-5">
-          <h2 className="mb-3 font-semibold text-brand-dark">Data Pemesan</h2>
+          <h2 className="mb-3 flex items-center gap-2 font-serif text-base font-bold text-brand-dark">
+            <BrandIcon name="customers" size={20} />
+            <span>Data Pemesan</span>
+          </h2>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="label">Nama</label>
@@ -178,23 +184,27 @@ export default function Checkout() {
         </div>
 
         <div className="card p-5">
-          <h2 className="mb-3 font-semibold text-brand-dark">Metode Penerimaan</h2>
+          <h2 className="mb-3 flex items-center gap-2 font-serif text-base font-bold text-brand-dark">
+            <BrandIcon name="pickup-box" size={20} />
+            <span>Metode Penerimaan</span>
+          </h2>
           <div className="flex gap-3">
             {[
-              ["pickup", "Ambil di Toko"],
-              ["delivery", "Diantar ke Alamat"],
-            ].map(([val, label]) => (
+              ["pickup", "Ambil di Toko", "pickup-box"],
+              ["delivery", "Diantar ke Alamat", "delivery"],
+            ].map(([val, label, icon]) => (
               <button
                 type="button"
                 key={val}
                 onClick={() => setForm((f) => ({ ...f, fulfillment_method: val }))}
-                className={`flex-1 rounded-lg border px-4 py-3 text-sm ${
+                className={`flex flex-1 items-center justify-center gap-2 rounded-[4px] border px-4 py-3 text-sm font-medium transition ${
                   form.fulfillment_method === val
-                    ? "border-brand bg-brand-light text-brand"
-                    : "border-gray-300"
+                    ? "border-brand bg-brand-light text-brand-dark"
+                    : "border-stone-300 hover:bg-surface"
                 }`}
               >
-                {label}
+                <BrandIcon name={icon} size={20} />
+                <span>{label}</span>
               </button>
             ))}
           </div>
@@ -237,7 +247,10 @@ export default function Checkout() {
         </div>
 
         <div className="card p-5">
-          <h2 className="mb-3 font-semibold text-brand-dark">Jadwal Penerimaan</h2>
+          <h2 className="mb-3 flex items-center gap-2 font-serif text-base font-bold text-brand-dark">
+            <BrandIcon name="calendar-preorder" size={20} />
+            <span>Jadwal Penerimaan</span>
+          </h2>
           {loading ? (
             <Spinner />
           ) : dates.length === 0 ? (

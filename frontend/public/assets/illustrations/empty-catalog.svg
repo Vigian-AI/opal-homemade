@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140" width="180" height="140" fill="none" role="img" aria-label="Produk tidak ditemukan">
+  <defs>
+    <radialGradient id="ecatGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#F6EFF9"/>
+      <stop offset="100%" stop-color="#FAF8FB" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="90" cy="72" rx="76" ry="56" fill="url(#ecatGlow)"/>
+  <ellipse cx="86" cy="116" rx="50" ry="7" fill="#E5D4EC" fill-opacity="0.65"/>
+  <!-- Cake cloche -->
+  <path d="M46 96a40 40 0 0 1 80 0H46Z" fill="#FFFFFF" stroke="#732B88" stroke-width="2.5" stroke-linejoin="round"/>
+  <circle cx="86" cy="49" r="6" fill="#FFF6CC" stroke="#B8860B" stroke-width="2"/>
+  <path d="M38 96h96" stroke="#431654" stroke-width="3" stroke-linecap="round"/>
+  <path d="M56 105h60" stroke="#E5B80B" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M62 74c5-7 13-11 22-11" stroke="#E5B80B" stroke-width="2" stroke-linecap="round"/>
+  <!-- Magnifier badge -->
+  <circle cx="126" cy="92" r="18" fill="#FFF6CC" stroke="#732B88" stroke-width="2.5"/>
+  <circle cx="126" cy="92" r="11" fill="#FFFFFF" stroke="#E5B80B" stroke-width="1.5"/>
+  <path d="m139 105 11 11" stroke="#431654" stroke-width="3.5" stroke-linecap="round"/>
+  <polygon points="44,44 46,48 50,50 46,52 44,56 42,52 38,50 42,48" fill="#FDD100"/>
+</svg>

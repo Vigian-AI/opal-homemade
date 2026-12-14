@@ -2,17 +2,16 @@ import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { adminApi, rupiah, formatDate, formatDateTime, STATUS_LABELS } from "../../services/apiService";
 import { StatusBadge, PaymentBadge, Spinner } from "../../components/common/Badges";
+import BrandIcon from "../../components/common/BrandIcon";
 import { useToast } from "../../components/common/Toast";
 
-const NEXT_ACTIONS = {
-  waiting_verification: [],
-  confirmed: [{ status: "in_production", label: "Mulai Produksi" }],
-  in_production: [{ status: "ready", label: "Tandai Siap" }],
-  ready: [
-    { status: "shipping", label: "Kirim" },
-    { status: "completed", label: "Selesai (Pickup)" },
-  ],
-  shipping: [{ status: "completed", label: "Selesai" }],
+const CANCELLABLE_STATUSES = ["waiting_payment", "waiting_verification", "confirmed", "in_production"];
+
+const getStageIndex = (status) => {
+  if (["shipping", "completed"].includes(status)) return 2;
+  if (["in_production", "ready"].includes(status)) return 1;
+  if (["waiting_payment", "waiting_verification", "confirmed"].includes(status)) return 0;
+  return -1;
 };
 
 export default function OrderDetail() {
@@ -21,6 +20,7 @@ export default function OrderDetail() {
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [stageNote, setStageNote] = useState("");
 
   const load = () =>
     adminApi
@@ -48,11 +48,17 @@ export default function OrderDetail() {
     };
   }, [id]);
 
-  const changeStatus = async (status) => {
+  const changeStatus = async (status, defaultNote) => {
+    let note = stageNote.trim() || defaultNote || "";
+    if (status === "cancelled") {
+      if (!confirm("Batalkan pesanan ini?")) return;
+      note = prompt("Alasan pembatalan (opsional):") || "";
+    }
     setBusy(true);
     try {
-      await adminApi.updateOrderStatus(id, status);
-      toast.success("Status diperbarui");
+      await adminApi.updateOrderStatus(id, status, note || undefined);
+      setStageNote("");
+      toast.success("Tahap pesanan diperbarui");
       load();
     } catch (err) {
       toast.error(err.message);
@@ -64,7 +70,10 @@ export default function OrderDetail() {
   if (loading) return <Spinner />;
   if (!order) return <p className="text-gray-500">Pesanan tidak ditemukan.</p>;
 
-  const actions = NEXT_ACTIONS[order.order_status] || [];
+  const stageIdx = getStageIndex(order.order_status);
+  const canProcess = stageIdx === 0;
+  const canShip = stageIdx === 1;
+  const canCancel = CANCELLABLE_STATUSES.includes(order.order_status);
 
   return (
     <div className="space-y-4">
@@ -83,18 +92,100 @@ export default function OrderDetail() {
         </div>
       </div>
 
-      {actions.length > 0 && (
-        <div className="card flex flex-wrap gap-2 p-4">
-          {actions.map((a) => (
-            <button
-              key={a.status}
-              disabled={busy}
-              onClick={() => changeStatus(a.status)}
-              className="btn-primary text-sm"
-            >
-              {a.label}
-            </button>
-          ))}
+      {stageIdx >= 0 && (
+        <div className="card space-y-4 border-t-4 border-t-gold p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="font-serif text-base font-bold text-brand-dark">
+                Tahap Lacak Pesanan
+              </h2>
+              <p className="text-xs text-gray-500">
+                Tahap 1 otomatis saat pesanan masuk. Admin menginput Tahap 2 (Pesanan Diproses) dan Tahap 3 (Pesanan Dikirim).
+              </p>
+            </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            {[
+              { step: 1, label: "Pesanan Diterima", icon: "orders-receipt", sub: "Otomatis" },
+              { step: 2, label: "Pesanan Diproses", icon: "oven-production", sub: "Input Admin" },
+              { step: 3, label: "Pesanan Dikirim", icon: "delivery", sub: "Input Admin" },
+            ].map((st, idx) => {
+              const active = idx <= stageIdx;
+              const current = idx === stageIdx;
+              return (
+                <div
+                  key={st.step}
+                  className={`flex items-center gap-3 rounded-[4px] border p-3 ${
+                    current
+                      ? "border-brand bg-brand-light/60"
+                      : active
+                      ? "border-stone-200 bg-white"
+                      : "border-stone-200 bg-surface opacity-60"
+                  }`}
+                >
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[3px] border border-stone-200 bg-white">
+                    <BrandIcon name={st.icon} size={20} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-brand-dark">
+                      {st.step}. {st.label}
+                    </p>
+                    <p className="text-[11px] text-gray-500">{st.sub}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {(canProcess || canShip || canCancel) && (
+            <div className="space-y-3 border-t border-brand-muted/70 pt-3">
+              {(canProcess || canShip) && (
+                <div>
+                  <label className="label text-xs">Catatan untuk Pelanggan (opsional)</label>
+                  <input
+                    className="input"
+                    value={stageNote}
+                    onChange={(e) => setStageNote(e.target.value)}
+                    placeholder="Contoh: Kue sedang dipanggang / Dikirim via kurir toko"
+                  />
+                </div>
+              )}
+              <div className="flex flex-wrap gap-2">
+                {canProcess && (
+                  <button
+                    disabled={busy}
+                    onClick={() => changeStatus("in_production", "Pesanan sedang diproses oleh dapur Homemade Opal")}
+                    className="btn-primary text-sm"
+                  >
+                    <span className="flex h-5 w-5 items-center justify-center rounded bg-white/95">
+                      <BrandIcon name="oven-production" size={14} />
+                    </span>
+                    <span>Input Tahap 2: Pesanan Diproses</span>
+                  </button>
+                )}
+                {canShip && (
+                  <button
+                    disabled={busy}
+                    onClick={() => changeStatus("shipping", "Pesanan telah dikirim oleh Homemade Opal")}
+                    className="btn-gold text-sm"
+                  >
+                    <BrandIcon name="delivery" size={16} />
+                    <span>Input Tahap 3: Pesanan Dikirim</span>
+                  </button>
+                )}
+                {canCancel && (
+                  <button
+                    disabled={busy}
+                    onClick={() => changeStatus("cancelled")}
+                    className="btn border border-red-300 text-sm text-red-600 hover:bg-red-50"
+                  >
+                    Batalkan Pesanan
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       )}
 

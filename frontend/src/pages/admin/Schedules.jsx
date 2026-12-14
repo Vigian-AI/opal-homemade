@@ -14,7 +14,10 @@ export default function Schedules() {
     adminApi
       .schedules()
       .then(setSchedules)
-      .catch(() => setSchedules([]))
+      .catch((err) => {
+        setSchedules([]);
+        toast.error(err.message || "Gagal memuat jadwal");
+      })
       .finally(() => setLoading(false));
 
   useEffect(() => {
@@ -25,7 +28,7 @@ export default function Schedules() {
     e.preventDefault();
     setSaving(true);
     try {
-      await adminApi.createSchedule(form);
+      await adminApi.createSchedule({ ...form, capacity: Number(form.capacity) });
       toast.success("Jadwal ditambahkan");
       setForm({ schedule_date: "", start_time: "08:00", end_time: "09:00", capacity: 10 });
       load();
@@ -39,6 +42,18 @@ export default function Schedules() {
   const toggle = async (s) => {
     try {
       await adminApi.setScheduleActive(s.id, !s.is_active);
+      toast.success(s.is_active ? "Jadwal ditutup" : "Jadwal dibuka");
+      load();
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+
+  const onDelete = async (s) => {
+    if (!confirm(`Hapus jadwal ${formatDate(s.schedule_date)} ${s.start_time?.slice(0, 5)}?`)) return;
+    try {
+      await adminApi.deleteSchedule(s.id);
+      toast.success("Jadwal dihapus");
       load();
     } catch (err) {
       toast.error(err.message);
@@ -88,6 +103,7 @@ export default function Schedules() {
                 <th className="px-4 py-3">Terisi</th>
                 <th className="px-4 py-3">Sisa</th>
                 <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3"></th>
               </tr>
             </thead>
             <tbody>
@@ -105,6 +121,16 @@ export default function Schedules() {
                     >
                       {s.is_active ? "Dibuka" : "Ditutup"}
                     </button>
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    {Number(s.reserved_orders) === 0 && (
+                      <button
+                        onClick={() => onDelete(s)}
+                        className="text-xs text-red-600 hover:underline"
+                      >
+                        Hapus
+                      </button>
+                    )}
                   </td>
                 </tr>
               ))}

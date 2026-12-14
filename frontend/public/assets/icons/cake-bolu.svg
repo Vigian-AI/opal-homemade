@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" role="img" aria-label="Bolu dan Bolen">
+  <path d="M4 12.5 18.5 7.5A3.5 3.5 0 0 1 20 10.5v7a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-5Z" fill="#F6EFF9" stroke="#732B88" stroke-width="1.75" stroke-linejoin="round"/>
+  <path d="M4 12.5h16" stroke="#732B88" stroke-width="1.6"/>
+  <path d="M4 15.8h16" stroke="#E5B80B" stroke-width="1.8"/>
+  <circle cx="13.5" cy="6.8" r="1.7" fill="#FDD100" stroke="#B8860B" stroke-width="1.2"/>
+</svg>

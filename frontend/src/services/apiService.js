@@ -53,12 +53,14 @@ export const adminApi = {
   order: (id) => api.get(`/admin/orders/${id}`).then((r) => r.data.data),
   updateOrderStatus: (id, status, note) =>
     api.patch(`/admin/orders/${id}/status`, { status, note }).then((r) => r.data.data),
-  paymentsPending: () => api.get("/payments/pending").then((r) => r.data.data),
+  paymentsPending: () => api.get("/payments/pending", { isAdmin: true }).then((r) => r.data.data),
   verifyPayment: (id, status, note) =>
-    api.patch(`/payments/${id}/verify`, { status, note }).then((r) => r.data.data),
+    api.patch(`/payments/${id}/verify`, { status, note }, { isAdmin: true }).then((r) => r.data.data),
   products: (params) => api.get("/admin/products", { params }).then((r) => r.data.data),
   createProduct: (data) => api.post("/admin/products", data).then((r) => r.data.data),
   updateProduct: (id, data) => api.patch(`/admin/products/${id}`, data).then((r) => r.data.data),
+  uploadProductImage: (id, formData) =>
+    api.post(`/admin/products/${id}/image`, formData).then((r) => r.data.data),
   deleteProduct: (id) => api.delete(`/admin/products/${id}`).then((r) => r.data.data),
   createVariant: (id, data) => api.post(`/admin/products/${id}/variants`, data).then((r) => r.data.data),
   updateVariant: (id, data) => api.patch(`/admin/variants/${id}`, data).then((r) => r.data.data),
@@ -67,9 +69,11 @@ export const adminApi = {
   createCategory: (data) => api.post("/admin/categories", data).then((r) => r.data.data),
   updateCategory: (id, data) => api.patch(`/admin/categories/${id}`, data).then((r) => r.data.data),
   deleteCategory: (id) => api.delete(`/admin/categories/${id}`).then((r) => r.data.data),
-  schedules: () => api.get("/schedules").then((r) => r.data.data),
-  createSchedule: (data) => api.post("/schedules", data).then((r) => r.data.data),
-  setScheduleActive: (id, is_active) => api.patch(`/schedules/${id}/active`, { is_active }).then((r) => r.data.data),
+  schedules: () => api.get("/schedules", { isAdmin: true }).then((r) => r.data.data),
+  createSchedule: (data) => api.post("/schedules", data, { isAdmin: true }).then((r) => r.data.data),
+  setScheduleActive: (id, is_active) =>
+    api.patch(`/schedules/${id}/active`, { is_active }, { isAdmin: true }).then((r) => r.data.data),
+  deleteSchedule: (id) => api.delete(`/schedules/${id}`, { isAdmin: true }).then((r) => r.data.data),
   productionSummary: (date) => api.get("/admin/production/summary", { params: { date } }).then((r) => r.data.data),
   deliveries: () => api.get("/admin/deliveries").then((r) => r.data.data),
   updateDelivery: (id, data) => api.patch(`/admin/deliveries/${id}`, data).then((r) => r.data.data),

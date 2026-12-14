@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140" width="180" height="140" fill="none" role="img" aria-label="Keranjang kosong">
+  <defs>
+    <radialGradient id="ecGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#F6EFF9"/>
+      <stop offset="100%" stop-color="#FAF8FB" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="90" cy="72" rx="76" ry="56" fill="url(#ecGlow)"/>
+  <ellipse cx="90" cy="118" rx="46" ry="7" fill="#E5D4EC" fill-opacity="0.65"/>
+  <!-- Bakery bag -->
+  <path d="M56 50h68l-6 58a8 8 0 0 1-8 7H70a8 8 0 0 1-8-7l-6-58Z" fill="#FFFFFF" stroke="#732B88" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M61 58h58" stroke="#E5D4EC" stroke-width="1.5" stroke-dasharray="4 4"/>
+  <path d="M74 50V39a16 16 0 0 1 32 0v11" stroke="#431654" stroke-width="2.6" stroke-linecap="round"/>
+  <!-- Ornate gold diamond emblem -->
+  <polygon points="90,69 102,81 90,93 78,81" fill="#FFF6CC" stroke="#E5B80B" stroke-width="2"/>
+  <polygon points="90,74 97,81 90,88 83,81" fill="#732B88"/>
+  <!-- Floating gold sparkles -->
+  <polygon points="40,42 43,47 48,50 43,53 40,58 37,53 32,50 37,47" fill="#FDD100"/>
+  <polygon points="142,36 144,40 148,42 144,44 142,48 140,44 136,42 140,40" fill="#E5B80B"/>
+  <circle cx="136" cy="86" r="3" fill="#E5D4EC"/>
+  <circle cx="44" cy="92" r="2.5" fill="#E5B80B" fill-opacity="0.7"/>
+</svg>

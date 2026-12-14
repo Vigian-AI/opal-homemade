@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { orderApi, rupiah, formatDate, STATUS_LABELS, PAYMENT_LABELS } from "../../services/apiService";
 import { StatusBadge, PaymentBadge } from "../../components/common/Badges";
+import BrandIcon from "../../components/common/BrandIcon";
 
 export default function Tracking() {
   const [orderCode, setOrderCode] = useState("");
@@ -25,12 +26,15 @@ export default function Tracking() {
 
   return (
     <div className="mx-auto max-w-xl">
-      <h1 className="mb-2 font-serif text-2xl font-bold text-brand-dark">Lacak Pesanan</h1>
+      <div className="mb-2 flex items-center gap-2.5">
+        <BrandIcon name="tracking" size={28} />
+        <h1 className="font-serif text-2xl font-bold text-brand-dark">Lacak Pesanan</h1>
+      </div>
       <p className="mb-5 text-sm text-gray-600">
         Masukkan kode pesanan dan nomor WhatsApp yang digunakan saat checkout.
       </p>
 
-      <form onSubmit={onSubmit} className="card space-y-3 p-5">
+      <form onSubmit={onSubmit} className="card space-y-3 border-t-4 border-t-gold p-5">
         <div>
           <label className="label">Kode Pesanan</label>
           <input
@@ -42,7 +46,10 @@ export default function Tracking() {
           />
         </div>
         <div>
-          <label className="label">Nomor WhatsApp</label>
+          <label className="label inline-flex items-center gap-1.5">
+            <BrandIcon name="whatsapp" size={16} />
+            <span>Nomor WhatsApp</span>
+          </label>
           <input
             className="input"
             value={whatsapp}

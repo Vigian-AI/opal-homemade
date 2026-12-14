@@ -8,7 +8,7 @@ import {
   ResponsiveContainer,
   CartesianGrid,
 } from "recharts";
-import { adminApi, rupiah } from "../../services/apiService";
+import { adminApi, rupiah, formatDate } from "../../services/apiService";
 import { Spinner } from "../../components/common/Badges";
 import { useToast } from "../../components/common/Toast";
 
@@ -18,16 +18,26 @@ export default function Reports() {
   const [sales, setSales] = useState(null);
   const [finance, setFinance] = useState(null);
   const [expenseCats, setExpenseCats] = useState([]);
+  const [expenses, setExpenses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [expForm, setExpForm] = useState({ category_id: "", description: "", amount: "", expense_date: "" });
 
   const loadSales = () =>
     adminApi.salesReport(days).then(setSales).catch(() => {});
 
+  const loadFinanceData = () =>
+    Promise.all([
+      adminApi.financeReport({}).then(setFinance).catch(() => {}),
+      adminApi.expenses({}).then(setExpenses).catch(() => setExpenses([])),
+    ]);
+
   useEffect(() => {
     setLoading(true);
-    Promise.all([loadSales(), adminApi.financeReport({}).then(setFinance).catch(() => {}), adminApi.expenseCategories().then(setExpenseCats).catch(() => [])])
-      .finally(() => setLoading(false));
+    Promise.all([
+      loadSales(),
+      loadFinanceData(),
+      adminApi.expenseCategories().then(setExpenseCats).catch(() => setExpenseCats([])),
+    ]).finally(() => setLoading(false));
   }, [days]);
 
   const addExpense = async (e) => {
@@ -41,7 +51,7 @@ export default function Reports() {
       });
       toast.success("Pengeluaran dicatat");
       setExpForm({ category_id: "", description: "", amount: "", expense_date: "" });
-      adminApi.financeReport({}).then(setFinance).catch(() => {});
+      loadFinanceData();
     } catch (err) {
       toast.error(err.message);
     }
@@ -70,11 +80,11 @@ export default function Reports() {
         <h2 className="mb-4 font-semibold text-brand-dark">Penjualan {days} Hari</h2>
         <ResponsiveContainer width="100%" height={260}>
           <BarChart data={chartData}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#eee" />
+            <CartesianGrid strokeDasharray="3 3" stroke="#EDE5F2" />
             <XAxis dataKey="date" tick={{ fontSize: 12 }} />
             <YAxis tick={{ fontSize: 12 }} />
             <Tooltip formatter={(v) => rupiah(v)} />
-            <Bar dataKey="total" fill="#5b21b6" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="total" fill="#732B88" radius={[2, 2, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -130,6 +140,36 @@ export default function Reports() {
           <button className="btn-primary w-full">Catat</button>
         </div>
       </form>
+
+      <div className="card p-5">
+        <h2 className="mb-3 font-semibold text-brand-dark">Riwayat Pengeluaran</h2>
+        {expenses.length === 0 ? (
+          <p className="text-sm text-gray-500">Belum ada pengeluaran tercatat.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500">
+                <tr>
+                  <th className="px-3 py-2">Tanggal</th>
+                  <th className="px-3 py-2">Kategori</th>
+                  <th className="px-3 py-2">Keterangan</th>
+                  <th className="px-3 py-2 text-right">Nominal</th>
+                </tr>
+              </thead>
+              <tbody>
+                {expenses.slice(0, 15).map((ex) => (
+                  <tr key={ex.id} className="border-t border-gray-100">
+                    <td className="px-3 py-2">{formatDate(ex.expense_date || ex.created_at)}</td>
+                    <td className="px-3 py-2">{ex.category_name || "-"}</td>
+                    <td className="px-3 py-2">{ex.description}</td>
+                    <td className="px-3 py-2 text-right font-medium text-red-600">{rupiah(ex.amount)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

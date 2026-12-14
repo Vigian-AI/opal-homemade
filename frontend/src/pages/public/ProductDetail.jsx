@@ -5,6 +5,7 @@ import { useCart } from "../../contexts/CartContext";
 import { useToast } from "../../components/common/Toast";
 import { Spinner } from "../../components/common/Badges";
 import Reviews from "../../components/product/Reviews";
+import BrandIcon from "../../components/common/BrandIcon";
 
 export default function ProductDetail() {
   const { slug } = useParams();
@@ -51,11 +52,11 @@ export default function ProductDetail() {
     <div className="space-y-8">
       <div className="grid gap-8 md:grid-cols-2">
       <div className="card flex aspect-square items-center justify-center overflow-hidden bg-brand-light">
-        {product.image_url ? (
-          <img src={product.image_url} alt={product.name} className="h-full w-full object-cover" />
-        ) : (
-          <span className="font-serif text-6xl text-brand">Opal</span>
-        )}
+        <img
+          src={product.image_url || "/assets/brand/product-placeholder.svg"}
+          alt={product.name}
+          className="h-full w-full object-cover"
+        />
       </div>
 
       <div>
@@ -110,7 +111,8 @@ export default function ProductDetail() {
 
         <div className="mt-6 flex flex-col gap-2 sm:flex-row">
           <button onClick={onAdd} className="btn-outline flex-1" disabled={!variant}>
-            Tambah ke Keranjang
+            <BrandIcon name="cart" size={18} />
+            <span>Tambah ke Keranjang</span>
           </button>
           <button onClick={onBuyNow} className="btn-primary flex-1" disabled={!variant}>
             Beli Sekarang

@@ -9,27 +9,27 @@ export default function ProductCard({ product }) {
   return (
     <Link
       to={`/produk/${product.slug}`}
-      className="card group overflow-hidden transition hover:shadow-md"
+      className="card group overflow-hidden transition duration-200 hover:border-gold/80 hover:shadow-md"
     >
-      <div className="flex aspect-square items-center justify-center bg-brand-light">
-        {product.image_url ? (
-          <img
-            src={product.image_url}
-            alt={product.name}
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <span className="font-serif text-4xl text-brand">Opal</span>
+      <div className="relative aspect-square overflow-hidden bg-brand-light">
+        <img
+          src={product.image_url || "/assets/brand/product-placeholder.svg"}
+          alt={product.name}
+          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+        />
+        {product.is_featured && (
+          <span className="badge absolute left-2.5 top-2.5 border border-gold/50 bg-gold-light/95 text-brand-dark shadow-sm">
+            Unggulan
+          </span>
         )}
       </div>
       <div className="p-4">
-        <div className="mb-1 flex items-center gap-2">
-          <h3 className="font-semibold text-gray-900">{product.name}</h3>
-          {product.is_featured && (
-            <span className="badge bg-gold/20 text-brand-dark">Unggulan</span>
-          )}
-        </div>
-        <p className="text-xs text-gray-500">{product.category_name}</p>
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-brand/75">
+          {product.category_name}
+        </p>
+        <h3 className="mt-0.5 line-clamp-1 font-serif text-base font-bold text-ink group-hover:text-brand-dark">
+          {product.name}
+        </h3>
         <p className="mt-2 font-semibold text-brand">mulai {rupiah(minPrice)}</p>
       </div>
     </Link>

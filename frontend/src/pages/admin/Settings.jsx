@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { adminApi } from "../../services/apiService";
-import { Spinner } from "../../components/common/Badges";
+import { Spinner, EmptyState } from "../../components/common/Badges";
 import { useToast } from "../../components/common/Toast";
 
 export default function Settings() {
@@ -19,7 +19,7 @@ export default function Settings() {
         rows.forEach((r) => (d[r.setting_key] = JSON.stringify(r.setting_value, null, 2)));
         setDrafts(d);
       })
-      .catch(() => {})
+      .catch((err) => toast.error(err.message || "Gagal memuat pengaturan"))
       .finally(() => setLoading(false));
 
   useEffect(() => {
@@ -27,13 +27,19 @@ export default function Settings() {
   }, []);
 
   const save = async (key) => {
+    let value;
+    try {
+      value = JSON.parse(drafts[key]);
+    } catch {
+      toast.error("Format JSON tidak valid");
+      return;
+    }
     setSavingKey(key);
     try {
-      const value = JSON.parse(drafts[key]);
       await adminApi.updateSetting(key, value);
       toast.success("Pengaturan disimpan");
     } catch (err) {
-      toast.error("JSON tidak valid atau gagal menyimpan");
+      toast.error(err.message || "Gagal menyimpan pengaturan");
     } finally {
       setSavingKey(null);
     }
@@ -44,6 +50,7 @@ export default function Settings() {
   return (
     <div className="space-y-4">
       <h1 className="font-serif text-2xl font-bold text-brand-dark">Pengaturan Toko</h1>
+      {settings.length === 0 && <EmptyState title="Belum ada pengaturan" />}
       {settings.map((s) => (
         <div key={s.setting_key} className="card p-5">
           <div className="mb-2 flex items-center justify-between">

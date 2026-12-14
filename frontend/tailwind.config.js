@@ -3,14 +3,26 @@ export default {
   content: ["./index.html", "./src/**/*.{js,jsx}"],
   theme: {
     extend: {
+      fontFamily: {
+        serif: ['"Playfair Display"', "Georgia", "serif"],
+        sans: ['"Plus Jakarta Sans"', "system-ui", "-apple-system", "sans-serif"],
+      },
       colors: {
         brand: {
-          dark: "#3b1466",
-          DEFAULT: "#5b21b6",
-          royal: "#6d28d9",
-          light: "#ede9fe",
+          dark: "#431654",
+          DEFAULT: "#732B88",
+          royal: "#8B3CA3",
+          muted: "#E5D4EC",
+          light: "#F6EFF9",
         },
-        gold: "#d4af37",
+        gold: {
+          DEFAULT: "#E5B80B",
+          bright: "#FDD100",
+          deep: "#B8860B",
+          light: "#FFF6CC",
+        },
+        surface: "#FAF8F5",
+        ink: "#1C1520",
       },
     },
   },

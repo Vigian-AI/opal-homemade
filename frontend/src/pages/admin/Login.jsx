@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { useNavigate, useLocation, Link } from "react-router-dom";
+import { Navigate, useNavigate, useLocation, Link } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../components/common/Toast";
 
 export default function Login() {
-  const { adminLogin } = useAuth();
+  const { adminLogin, isAdminLoggedIn } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
@@ -12,6 +12,11 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+
+  if (isAdminLoggedIn) {
+    const to = location.state?.from?.pathname || "/admin";
+    return <Navigate to={to} replace />;
+  }
 
   const onSubmit = async (e) => {
     e.preventDefault();
@@ -29,14 +34,19 @@ export default function Login() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-brand-dark to-brand-royal p-4">
-      <div className="w-full max-w-sm">
-        <div className="mb-6 flex flex-col items-center text-white">
-          <img src="/logo.svg" alt="logo" className="mb-2 h-14 w-14" />
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-brand-dark p-4">
+      <div className="bg-brand-pattern pointer-events-none absolute inset-0 opacity-30" />
+      <div className="relative w-full max-w-sm">
+        <div className="mb-6 flex flex-col items-center text-center text-white">
+          <img
+            src="/assets/brand/logo-full.svg"
+            alt="Homemade Opal Bolu dan Bolen"
+            className="mb-3 h-28 w-auto"
+          />
           <h1 className="font-serif text-2xl font-bold">Homemade Opal</h1>
-          <p className="text-sm text-white/70">Admin Management System</p>
+          <p className="text-sm text-gold-light/85">Admin Management System</p>
         </div>
-        <form onSubmit={onSubmit} className="card space-y-3 p-6">
+        <form onSubmit={onSubmit} className="card space-y-4 border-t-4 border-t-gold p-6">
           <div>
             <label className="label">Email</label>
             <input

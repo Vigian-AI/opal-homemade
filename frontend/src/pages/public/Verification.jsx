@@ -74,19 +74,23 @@ export default function Verification() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8 text-center">
+    <div className="flex min-h-[75vh] items-center justify-center py-8 px-4 sm:px-6 lg:px-8">
+      <div className="w-full max-w-md space-y-6 text-center">
         <div>
-          <Link to="/" className="block text-center">
-            <img className="mx-auto h-12 w-auto" src="/logo.svg" alt="Homemade Opal" />
+          <Link to="/" className="inline-block">
+            <img
+              className="mx-auto h-24 w-auto drop-shadow-sm"
+              src="/assets/brand/logo-full.svg"
+              alt="Homemade Opal"
+            />
           </Link>
-          <h2 className="mt-6 text-3xl font-bold text-brand-dark">Verifikasi Akun</h2>
-          <p className="mt-2 text-sm text-gray-600">
+          <h2 className="mt-4 font-serif text-3xl font-bold text-brand-dark">Verifikasi Akun</h2>
+          <p className="mt-1.5 text-sm text-gray-600">
             Silakan verifikasi {email ? "email" : "nomor WhatsApp"} Anda untuk melengkapi registrasi
           </p>
         </div>
 
-        <div className="card p-6 space-y-4">
+        <div className="card border-t-4 border-t-gold p-6 space-y-4">
           {loading ? (
             <div className="flex flex-col items-center gap-4">
               <div className="animate-spin rounded-full h-12 w-12 border-4 border-brand border-t-transparent" />

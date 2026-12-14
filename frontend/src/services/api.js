@@ -8,9 +8,18 @@ const api = axios.create({
   timeout: 20000,
 });
 
+const isAdminEndpoint = (url = "", method = "get") => {
+  const m = String(method).toLowerCase();
+  if (url.startsWith("/auth") || url.startsWith("/admin")) return true;
+  if (url === "/payments/pending" || /^\/payments\/\d+(\/verify)?$/.test(url)) return true;
+  if (url === "/payments/bank-accounts" && m !== "get") return true;
+  if (url === "/schedules" || /^\/schedules\/\d+(\/active)?$/.test(url)) return true;
+  return false;
+};
+
 api.interceptors.request.use((config) => {
-  const isAdminRoute = config.url?.startsWith("/auth") || config.url?.startsWith("/admin");
-  const tokenKey = isAdminRoute ? "opal_admin_token" : "opal_customer_token";
+  const useAdmin = config.isAdmin === true || isAdminEndpoint(config.url, config.method);
+  const tokenKey = useAdmin ? "opal_admin_token" : "opal_customer_token";
   const token = localStorage.getItem(tokenKey);
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;

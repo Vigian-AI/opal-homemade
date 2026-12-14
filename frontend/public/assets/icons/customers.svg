@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" role="img" aria-label="Pelanggan">
+  <circle cx="10" cy="8.5" r="3.3" fill="#F6EFF9" stroke="#732B88" stroke-width="1.75"/>
+  <path d="M4 19c.6-3.2 2.9-4.8 6-4.8s5.4 1.6 6 4.8" fill="#F6EFF9" stroke="#732B88" stroke-width="1.75" stroke-linecap="round"/>
+  <circle cx="16.8" cy="9.5" r="2.2" fill="#FFF6CC" stroke="#B8860B" stroke-width="1.4"/>
+  <path d="M16.5 14.3c1.8.4 3.2 1.6 3.7 3.7" stroke="#E5B80B" stroke-width="1.6" stroke-linecap="round"/>
+</svg>

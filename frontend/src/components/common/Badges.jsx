@@ -21,10 +21,23 @@ export const Spinner = ({ label = "Memuat..." }) => (
   </div>
 );
 
-export const EmptyState = ({ title = "Tidak ada data", desc, action }) => (
-  <div className="card flex flex-col items-center gap-2 p-10 text-center">
-    <p className="font-medium text-gray-700">{title}</p>
-    {desc && <p className="text-sm text-gray-500">{desc}</p>}
+export const EmptyState = ({
+  title = "Tidak ada data",
+  desc,
+  action,
+  illustration = "empty-data",
+}) => (
+  <div className="card flex flex-col items-center gap-2.5 p-10 text-center">
+    {illustration && (
+      <img
+        src={`/assets/illustrations/${illustration}.svg`}
+        alt=""
+        aria-hidden="true"
+        className="mb-1 h-32 w-auto select-none"
+      />
+    )}
+    <p className="font-serif text-lg font-bold text-brand-dark">{title}</p>
+    {desc && <p className="max-w-sm text-sm text-gray-500">{desc}</p>}
     {action}
   </div>
 );

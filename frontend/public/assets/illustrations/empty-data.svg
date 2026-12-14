@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 140" width="180" height="140" fill="none" role="img" aria-label="Belum ada data">
+  <ellipse cx="90" cy="70" rx="72" ry="52" fill="#F6EFF9" fill-opacity="0.75"/>
+  <ellipse cx="90" cy="116" rx="44" ry="6.5" fill="#E5D4EC" fill-opacity="0.65"/>
+  <!-- Ornate Opal-style mini plaque -->
+  <path d="M90 28c6 8 15 13 25 13h18c0 7 4 13 10 16 10 6 16 15 16 25s-6 19-16 25c-6 3-10 9-10 16h-18c-10 0-19 5-25 13-6-8-15-13-25-13H47c0-7-4-13-10-16-10-6-16-15-16-25s6-19 16-25c6-3 10-9 10-16h18c10 0 19-5 25-13Z" transform="translate(90 72) scale(0.76) translate(-90 -82)" fill="#FFFFFF" stroke="#E5B80B" stroke-width="2.6"/>
+  <rect x="66" y="54" width="48" height="6" rx="3" fill="#732B88" fill-opacity="0.3"/>
+  <rect x="58" y="68" width="64" height="5" rx="2.5" fill="#E5D4EC"/>
+  <rect x="72" y="80" width="36" height="5" rx="2.5" fill="#FFF6CC" stroke="#E5B80B" stroke-width="1"/>
+  <polygon points="36,44 38,48 42,50 38,52 36,56 34,52 30,50 34,48" fill="#FDD100"/>
+  <polygon points="146,48 148,51 151,53 148,55 146,58 144,55 141,53 144,51" fill="#E5B80B"/>
+</svg>

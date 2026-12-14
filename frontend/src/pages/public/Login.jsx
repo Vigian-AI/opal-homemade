@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import { Link, Navigate, useNavigate, useLocation } from "react-router-dom";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../components/common/Toast";
@@ -45,19 +45,14 @@ export default function Login() {
           setLoading(false);
           return;
         }
-        const result = await customerRegister({
+        await customerRegister({
           name: form.name,
           whatsapp: form.whatsapp,
           email: form.email || undefined,
           password: form.password,
         });
-        if (result.requiresVerification) {
-          toast.success("Registrasi berhasil! Silakan cek email/telepon untuk verifikasi.");
-          navigate("/verifikasi", { state: { email: form.email, whatsapp: form.whatsapp } });
-        } else {
-          toast.success("Registrasi berhasil!");
-          navigate(from, { replace: true });
-        }
+        toast.success("Registrasi berhasil!");
+        navigate(from, { replace: true });
       } else {
         const identifier = form.email || form.whatsapp;
         await customerLogin(identifier, form.password);
@@ -74,23 +69,27 @@ export default function Login() {
   const setField = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
-        <div>
-          <Link to="/" className="block text-center">
-            <img className="mx-auto h-12 w-auto" src="/logo.svg" alt="Homemade Opal" />
+    <div className="flex min-h-[75vh] items-center justify-center py-8 px-4 sm:px-6 lg:px-8">
+      <div className="w-full max-w-md space-y-6">
+        <div className="text-center">
+          <Link to="/" className="inline-block">
+            <img
+              className="mx-auto h-24 w-auto drop-shadow-sm"
+              src="/assets/brand/logo-full.svg"
+              alt="Homemade Opal"
+            />
           </Link>
-          <h2 className="mt-6 text-center text-3xl font-bold text-brand-dark">
+          <h2 className="mt-4 font-serif text-3xl font-bold text-brand-dark">
             {isRegister ? "Buat Akun" : "Masuk ke Akun"}
           </h2>
-          <p className="mt-2 text-center text-sm text-gray-600">
+          <p className="mt-1.5 text-sm text-gray-600">
             {isRegister
               ? "Daftar untuk checkout cepat & menulis ulasan"
               : "Masuk untuk melanjutkan checkout atau menulis ulasan"}
           </p>
         </div>
 
-        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
+        <form className="card border-t-4 border-t-gold p-6 space-y-4 sm:p-8" onSubmit={handleSubmit}>
           {isRegister && (
             <div>
               <label className="label">Nama Lengkap</label>
@@ -150,44 +149,48 @@ export default function Login() {
             </div>
           )}
 
-          <div className="relative">
+          <div>
             <label className="label">Password</label>
-            <input
-              className="input pr-10"
-              value={form.password}
-              onChange={setField("password")}
-              type={showPassword ? "text" : "password"}
-              required
-              autoComplete={isRegister ? "new-password" : "current-password"}
-              minLength={6}
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((v) => !v)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-brand"
-            >
-              {showPassword ? <FaEyeSlash size={18} /> : <FaEye size={18} />}
-            </button>
-          </div>
-
-          {isRegister && (
             <div className="relative">
-              <label className="label">Konfirmasi Password</label>
               <input
                 className="input pr-10"
-                value={form.confirmPassword}
-                onChange={setField("confirmPassword")}
-                type={showConfirmPassword ? "text" : "password"}
+                value={form.password}
+                onChange={setField("password")}
+                type={showPassword ? "text" : "password"}
                 required
-                autoComplete="new-password"
+                autoComplete={isRegister ? "new-password" : "current-password"}
+                minLength={6}
               />
               <button
                 type="button"
-                onClick={() => setShowConfirmPassword((v) => !v)}
+                onClick={() => setShowPassword((v) => !v)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-brand"
               >
-                {showConfirmPassword ? <FaEyeSlash size={18} /> : <FaEye size={18} />}
+                {showPassword ? <FaEyeSlash size={18} /> : <FaEye size={18} />}
               </button>
+            </div>
+          </div>
+
+          {isRegister && (
+            <div>
+              <label className="label">Konfirmasi Password</label>
+              <div className="relative">
+                <input
+                  className="input pr-10"
+                  value={form.confirmPassword}
+                  onChange={setField("confirmPassword")}
+                  type={showConfirmPassword ? "text" : "password"}
+                  required
+                  autoComplete="new-password"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPassword((v) => !v)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-brand"
+                >
+                  {showConfirmPassword ? <FaEyeSlash size={18} /> : <FaEye size={18} />}
+                </button>
+              </div>
             </div>
           )}
 
@@ -214,11 +217,11 @@ export default function Login() {
         </p>
 
         <p className="text-center text-xs text-gray-500">
-          Dengan melanjutkan, Anda menyetujui
+          Dengan melanjutkan, Anda menyetujui{" "}
           <Link to="/syarat-ketentuan" className="text-brand hover:underline">
-            Syarat & Ketentuan
+            Syarat &amp; Ketentuan
           </Link>{" "}
-          dan
+          dan{" "}
           <Link to="/kebijakan-privasi" className="text-brand hover:underline">
             Kebijakan Privasi
           </Link>

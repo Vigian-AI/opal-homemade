@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" role="img" aria-label="Laporan">
+  <path d="M4 19.5h16" stroke="#431654" stroke-width="1.8" stroke-linecap="round"/>
+  <rect x="5.5" y="12.5" width="3" height="7" rx="1" fill="#EADBF2" stroke="#732B88" stroke-width="1.5"/>
+  <rect x="10.5" y="9" width="3" height="10.5" rx="1" fill="#F6EFF9" stroke="#732B88" stroke-width="1.5"/>
+  <rect x="15.5" y="5.5" width="3" height="14" rx="1" fill="#FFF6CC" stroke="#B8860B" stroke-width="1.5"/>
+  <path d="m6 9.5 5-3.5 5.5-2" stroke="#E5B80B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

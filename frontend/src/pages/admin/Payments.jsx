@@ -4,6 +4,11 @@ import { API_ORIGIN } from "../../services/api";
 import { Spinner, EmptyState } from "../../components/common/Badges";
 import { useToast } from "../../components/common/Toast";
 
+const resolveProofUrl = (url) => {
+  if (!url) return "";
+  return /^https?:\/\//i.test(url) ? url : `${API_ORIGIN}${url}`;
+};
+
 export default function Payments() {
   const toast = useToast();
   const [payments, setPayments] = useState([]);
@@ -14,7 +19,10 @@ export default function Payments() {
     adminApi
       .paymentsPending()
       .then(setPayments)
-      .catch(() => setPayments([]))
+      .catch((err) => {
+        setPayments([]);
+        toast.error(err.message || "Gagal memuat data pembayaran");
+      })
       .finally(() => setLoading(false));
 
   useEffect(() => {
@@ -60,9 +68,9 @@ export default function Payments() {
                   <p className="text-xs text-gray-400">{formatDateTime(p.created_at)}</p>
                 </div>
                 {p.proof_image && (
-                  <a href={`${API_ORIGIN}${p.proof_image}`} target="_blank" rel="noreferrer">
+                  <a href={resolveProofUrl(p.proof_image)} target="_blank" rel="noreferrer">
                     <img
-                      src={`${API_ORIGIN}${p.proof_image}`}
+                      src={resolveProofUrl(p.proof_image)}
                       alt="bukti"
                       className="h-16 w-16 rounded-lg border object-cover"
                     />

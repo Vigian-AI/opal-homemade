@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { catalogApi, orderApi, rupiah } from "../../services/apiService";
 import { useToast } from "../../components/common/Toast";
+import BrandIcon from "../../components/common/BrandIcon";
 
 export default function Payment() {
   const { orderId } = useParams();
@@ -48,8 +49,8 @@ export default function Payment() {
     return (
       <div className="card p-8 text-center">
         <p className="mb-3 text-gray-600">Data pesanan tidak ditemukan.</p>
-        <Link to="/lacak" className="btn-primary">
-          Lacak Pesanan
+        <Link to="/pesanan?tab=lacak" className="btn-primary">
+          Lihat &amp; Lacak Pesanan
         </Link>
       </div>
     );
@@ -94,7 +95,10 @@ export default function Payment() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <div className="card p-6 text-center">
+      <div className="card border-t-4 border-t-gold p-6 text-center">
+        <div className="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-[3px] border border-stone-200 bg-surface">
+          <BrandIcon name="payment-shield" size={24} />
+        </div>
         <p className="text-sm text-gray-500">Pesanan</p>
         <p className="font-mono text-lg font-bold text-brand-dark">{order.order_code}</p>
         <p className="mt-3 text-sm text-gray-500">Total Tagihan</p>
@@ -176,7 +180,7 @@ export default function Payment() {
 
       <p className="text-center text-sm text-gray-500">
         Sudah transfer?{" "}
-        <Link to="/lacak" className="font-medium text-brand hover:underline">
+        <Link to="/pesanan?tab=lacak" className="font-medium text-brand hover:underline">
           Lacak status pesanan
         </Link>
       </p>
