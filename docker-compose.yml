@@ -1,0 +1,40 @@
+name: opal-homemade
+
+services:
+  api:
+    image: ${API_IMAGE}:${IMAGE_TAG:-latest}
+    pull_policy: always
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      NODE_ENV: production
+      SUPABASE_URL: ${SUPABASE_URL:?}
+      SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:?}
+      SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:-}
+      SUPABASE_JWKS_URL: ${SUPABASE_JWKS_URL:-}
+      SUPABASE_PRODUCT_BUCKET: ${SUPABASE_PRODUCT_BUCKET:-product-images}
+      # Opsional: hanya dibutuhkan jika menjalankan script db:schema / db:seed dari dalam container
+      DATABASE_URL: ${DATABASE_URL:-}
+      JWT_SECRET: ${JWT_SECRET:?}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-8h}
+      FRONTEND_URL: ${FRONTEND_URL:?}
+      APP_NAME: ${APP_NAME:-Homemade Opal Bolu & Bolen}
+      TZ: ${TZ:-Asia/Jakarta}
+    volumes:
+      - opal_uploads:/app/uploads
+    ports:
+      - "0.0.0.0:${API_HOST_PORT:-13101}:3000"
+
+  web:
+    image: ${WEB_IMAGE}:${IMAGE_TAG:-latest}
+    pull_policy: always
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      TZ: ${TZ:-Asia/Jakarta}
+    ports:
+      - "0.0.0.0:${WEB_HOST_PORT:-13100}:80"
+
+volumes:
+  opal_uploads:
