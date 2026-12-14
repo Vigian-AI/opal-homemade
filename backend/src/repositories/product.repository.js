@@ -1,167 +1,191 @@
-import { query } from "../config/database.js";
+import { supabase, unwrap } from "../config/database.js";
 
-export const listCategories = async () => {
-  const { rows } = await query(
-    "SELECT * FROM categories WHERE is_active = TRUE ORDER BY name ASC"
+const mapProduct = (row) => {
+  if (!row) return null;
+  const { categories, product_variants, ...rest } = row;
+  const variants = Array.isArray(product_variants)
+    ? [...product_variants].sort((a, b) => Number(a.price) - Number(b.price))
+    : [];
+  return {
+    ...rest,
+    category_name: categories?.name ?? null,
+    variants,
+  };
+};
+
+export const listCategories = async () =>
+  unwrap(
+    await supabase
+      .from("categories")
+      .select("*")
+      .eq("is_active", true)
+      .order("name", { ascending: true })
   );
-  return rows;
-};
 
-export const listAllCategories = async () => {
-  const { rows } = await query("SELECT * FROM categories ORDER BY name ASC");
-  return rows;
-};
-
-export const createCategory = async ({ name, description }) => {
-  const { rows } = await query(
-    `INSERT INTO categories (name, description) VALUES ($1, $2)
-     RETURNING *`,
-    [name, description || null]
+export const listAllCategories = async () =>
+  unwrap(
+    await supabase
+      .from("categories")
+      .select("*")
+      .order("name", { ascending: true })
   );
-  return rows[0];
-};
+
+export const createCategory = async ({ name, description }) =>
+  unwrap(
+    await supabase
+      .from("categories")
+      .insert({ name, description: description || null })
+      .select("*")
+      .single()
+  );
 
 export const updateCategory = async (id, { name, description, is_active }) => {
-  const { rows } = await query(
-    `UPDATE categories SET name = COALESCE($2, name),
-       description = COALESCE($3, description),
-       is_active = COALESCE($4, is_active)
-     WHERE id = $1 RETURNING *`,
-    [id, name, description, is_active]
+  const updates = {};
+  if (name !== undefined) updates.name = name;
+  if (description !== undefined) updates.description = description;
+  if (is_active !== undefined) updates.is_active = is_active;
+
+  return unwrap(
+    await supabase
+      .from("categories")
+      .update(updates)
+      .eq("id", id)
+      .select("*")
+      .maybeSingle()
   );
-  return rows[0];
 };
 
 export const deleteCategory = async (id) => {
-  await query("DELETE FROM categories WHERE id = $1", [id]);
+  unwrap(await supabase.from("categories").delete().eq("id", id));
 };
 
 export const listProducts = async ({ category, featured, search, activeOnly = true }) => {
-  const params = [];
-  const where = [];
-  if (activeOnly) where.push("p.is_active = TRUE");
-  if (category) {
-    params.push(category);
-    where.push(`c.name = $${params.length}`);
-  }
-  if (featured !== undefined) {
-    params.push(featured);
-    where.push(`p.is_featured = $${params.length}`);
-  }
-  if (search) {
-    params.push(`%${search}%`);
-    where.push(`p.name ILIKE $${params.length}`);
-  }
-  const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
-  const { rows } = await query(
-    `SELECT p.*, c.name AS category_name,
-       COALESCE(json_agg(json_build_object(
-         'id', v.id, 'variant_name', v.variant_name, 'price', v.price, 'is_active', v.is_active
-       ) ORDER BY v.price) FILTER (WHERE v.id IS NOT NULL), '[]') AS variants
-     FROM products p
-     LEFT JOIN categories c ON c.id = p.category_id
-     LEFT JOIN product_variants v ON v.product_id = p.id
-     ${whereSql}
-     GROUP BY p.id, c.name
-     ORDER BY p.is_featured DESC, p.created_at DESC`,
-    params
-  );
-  return rows;
+  const categoryJoin = category ? "categories!inner(name)" : "categories(name)";
+  let req = supabase
+    .from("products")
+    .select(
+      `*, ${categoryJoin}, product_variants(id, variant_name, price, is_active)`
+    );
+
+  if (activeOnly) req = req.eq("is_active", true);
+  if (category) req = req.eq("categories.name", category);
+  if (featured !== undefined) req = req.eq("is_featured", featured);
+  if (search) req = req.ilike("name", `%${search}%`);
+
+  req = req
+    .order("is_featured", { ascending: false })
+    .order("created_at", { ascending: false });
+
+  const rows = unwrap(await req);
+  return rows.map(mapProduct);
 };
 
 export const findProductById = async (id) => {
-  const { rows } = await query(
-    `SELECT p.*, c.name AS category_name,
-       COALESCE(json_agg(json_build_object(
-         'id', v.id, 'variant_name', v.variant_name, 'price', v.price, 'is_active', v.is_active
-       ) ORDER BY v.price) FILTER (WHERE v.id IS NOT NULL), '[]') AS variants
-     FROM products p
-     LEFT JOIN categories c ON c.id = p.category_id
-     LEFT JOIN product_variants v ON v.product_id = p.id
-     WHERE p.id = $1
-     GROUP BY p.id, c.name`,
-    [id]
+  const row = unwrap(
+    await supabase
+      .from("products")
+      .select("*, categories(name), product_variants(id, variant_name, price, is_active)")
+      .eq("id", id)
+      .maybeSingle()
   );
-  return rows[0] || null;
+  return mapProduct(row);
 };
 
 export const findProductBySlug = async (slug) => {
-  const { rows } = await query(
-    `SELECT p.*, c.name AS category_name,
-       COALESCE(json_agg(json_build_object(
-         'id', v.id, 'variant_name', v.variant_name, 'price', v.price, 'is_active', v.is_active
-       ) ORDER BY v.price) FILTER (WHERE v.id IS NOT NULL), '[]') AS variants
-     FROM products p
-     LEFT JOIN categories c ON c.id = p.category_id
-     LEFT JOIN product_variants v ON v.product_id = p.id
-     WHERE p.slug = $1
-     GROUP BY p.id, c.name`,
-    [slug]
+  const row = unwrap(
+    await supabase
+      .from("products")
+      .select("*, categories(name), product_variants(id, variant_name, price, is_active)")
+      .eq("slug", slug)
+      .maybeSingle()
   );
-  return rows[0] || null;
+  return mapProduct(row);
 };
 
 export const createProduct = async (data) => {
   const { category_id, name, slug, description, image_url, is_featured } = data;
-  const { rows } = await query(
-    `INSERT INTO products (category_id, name, slug, description, image_url, is_featured)
-     VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-    [category_id || null, name, slug, description || null, image_url || null, Boolean(is_featured)]
+  return unwrap(
+    await supabase
+      .from("products")
+      .insert({
+        category_id: category_id || null,
+        name,
+        slug,
+        description: description || null,
+        image_url: image_url || null,
+        is_featured: Boolean(is_featured),
+      })
+      .select("*")
+      .single()
   );
-  return rows[0];
 };
 
 export const updateProduct = async (id, data) => {
   const { category_id, name, slug, description, image_url, is_featured, is_active } = data;
-  const { rows } = await query(
-    `UPDATE products SET
-       category_id = COALESCE($2, category_id),
-       name = COALESCE($3, name),
-       slug = COALESCE($4, slug),
-       description = COALESCE($5, description),
-       image_url = COALESCE($6, image_url),
-       is_featured = COALESCE($7, is_featured),
-       is_active = COALESCE($8, is_active),
-       updated_at = NOW()
-     WHERE id = $1 RETURNING *`,
-    [id, category_id, name, slug, description, image_url, is_featured, is_active]
+  const updates = { updated_at: new Date().toISOString() };
+  if (category_id !== undefined) updates.category_id = category_id;
+  if (name !== undefined) updates.name = name;
+  if (slug !== undefined) updates.slug = slug;
+  if (description !== undefined) updates.description = description;
+  if (image_url !== undefined) updates.image_url = image_url;
+  if (is_featured !== undefined) updates.is_featured = is_featured;
+  if (is_active !== undefined) updates.is_active = is_active;
+
+  return unwrap(
+    await supabase
+      .from("products")
+      .update(updates)
+      .eq("id", id)
+      .select("*")
+      .maybeSingle()
   );
-  return rows[0];
 };
 
 export const deleteProduct = async (id) => {
-  await query("DELETE FROM products WHERE id = $1", [id]);
+  unwrap(await supabase.from("products").delete().eq("id", id));
 };
 
-export const createVariant = async ({ product_id, variant_name, price }) => {
-  const { rows } = await query(
-    `INSERT INTO product_variants (product_id, variant_name, price)
-     VALUES ($1, $2, $3) RETURNING *`,
-    [product_id, variant_name, price]
+export const createVariant = async ({ product_id, variant_name, price }) =>
+  unwrap(
+    await supabase
+      .from("product_variants")
+      .insert({ product_id, variant_name, price })
+      .select("*")
+      .single()
   );
-  return rows[0];
-};
 
 export const updateVariant = async (id, { variant_name, price, is_active }) => {
-  const { rows } = await query(
-    `UPDATE product_variants SET variant_name = COALESCE($2, variant_name),
-       price = COALESCE($3, price), is_active = COALESCE($4, is_active)
-     WHERE id = $1 RETURNING *`,
-    [id, variant_name, price, is_active]
+  const updates = {};
+  if (variant_name !== undefined) updates.variant_name = variant_name;
+  if (price !== undefined) updates.price = price;
+  if (is_active !== undefined) updates.is_active = is_active;
+
+  return unwrap(
+    await supabase
+      .from("product_variants")
+      .update(updates)
+      .eq("id", id)
+      .select("*")
+      .maybeSingle()
   );
-  return rows[0];
 };
 
 export const deleteVariant = async (id) => {
-  await query("DELETE FROM product_variants WHERE id = $1", [id]);
+  unwrap(await supabase.from("product_variants").delete().eq("id", id));
 };
 
 export const findVariantById = async (id) => {
-  const { rows } = await query(
-    `SELECT v.*, p.is_active AS product_active
-     FROM product_variants v JOIN products p ON p.id = v.product_id
-     WHERE v.id = $1`,
-    [id]
+  const row = unwrap(
+    await supabase
+      .from("product_variants")
+      .select("*, products(is_active)")
+      .eq("id", id)
+      .maybeSingle()
   );
-  return rows[0] || null;
+  if (!row) return null;
+  const { products, ...rest } = row;
+  return {
+    ...rest,
+    product_active: products?.is_active ?? false,
+  };
 };

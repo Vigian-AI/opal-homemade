@@ -1,138 +1,102 @@
-import { query } from "../config/database.js";
+import { supabase, unwrap } from "../config/database.js";
 
-export const listBankAccounts = async () => {
-  const { rows } = await query(
-    "SELECT * FROM bank_accounts WHERE is_active = TRUE ORDER BY id"
+export const listBankAccounts = async () =>
+  unwrap(
+    await supabase
+      .from("bank_accounts")
+      .select("*")
+      .eq("is_active", true)
+      .order("id", { ascending: true })
   );
-  return rows;
-};
 
-export const createBankAccount = async ({ bank_name, account_number, account_holder }) => {
-  const { rows } = await query(
-    `INSERT INTO bank_accounts (bank_name, account_number, account_holder)
-     VALUES ($1, $2, $3) RETURNING *`,
-    [bank_name, account_number, account_holder]
+export const createBankAccount = async ({ bank_name, account_number, account_holder }) =>
+  unwrap(
+    await supabase
+      .from("bank_accounts")
+      .insert({ bank_name, account_number, account_holder })
+      .select("*")
+      .single()
   );
-  return rows[0];
-};
 
-export const insertPayment = async (client, p) => {
-  const { rows } = await client.query(
-    `INSERT INTO payments
-     (order_id, bank_account_id, payment_type, amount, proof_image, transfer_reference, transferred_at, verification_status)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,'pending') RETURNING *`,
-    [p.order_id, p.bank_account_id || null, p.payment_type, p.amount, p.proof_image || null, p.transfer_reference || null, p.transferred_at || new Date()]
+export const submitPaymentRpc = async (p) =>
+  unwrap(
+    await supabase.rpc("rpc_submit_payment", {
+      p_order_id: Number(p.order_id),
+      p_bank_account_id: p.bank_account_id ? Number(p.bank_account_id) : null,
+      p_payment_type: p.payment_type,
+      p_amount: Number(p.amount),
+      p_proof_image: p.proof_image || null,
+      p_transfer_reference: p.transfer_reference || null,
+    })
   );
-  return rows[0];
-};
-
-export const findOrderForUpdate = async (client, orderId) => {
-  const { rows } = await client.query(
-    "SELECT * FROM orders WHERE id = $1 FOR UPDATE",
-    [orderId]
-  );
-  return rows[0] || null;
-};
 
 export const findPaymentById = async (id) => {
-  const { rows } = await query(
-    `SELECT p.*, o.order_code, o.total_amount, o.amount_paid, o.remaining_amount,
-       o.payment_status AS order_payment_status, o.order_status,
-       c.name AS customer_name, c.whatsapp
-     FROM payments p
-     JOIN orders o ON o.id = p.order_id
-     JOIN customers c ON c.id = o.customer_id
-     WHERE p.id = $1`,
-    [id]
+  const row = unwrap(
+    await supabase
+      .from("payments")
+      .select(
+        `*, orders(order_code, total_amount, amount_paid, remaining_amount,
+          payment_status, order_status, customers(name, whatsapp))`
+      )
+      .eq("id", id)
+      .maybeSingle()
   );
-  return rows[0] || null;
+  if (!row) return null;
+
+  const { orders, ...rest } = row;
+  return {
+    ...rest,
+    order_code: orders?.order_code ?? null,
+    total_amount: orders?.total_amount ?? null,
+    amount_paid: orders?.amount_paid ?? null,
+    remaining_amount: orders?.remaining_amount ?? null,
+    order_payment_status: orders?.payment_status ?? null,
+    order_status: orders?.order_status ?? null,
+    customer_name: orders?.customers?.name ?? null,
+    whatsapp: orders?.customers?.whatsapp ?? null,
+  };
 };
 
 export const listPendingPayments = async () => {
-  const { rows } = await query(
-    `SELECT p.id, p.order_id, p.payment_type, p.amount, p.proof_image, p.created_at,
-       o.order_code, o.total_amount, c.name AS customer_name, c.whatsapp
-     FROM payments p
-     JOIN orders o ON o.id = p.order_id
-     JOIN customers c ON c.id = o.customer_id
-     WHERE p.verification_status = 'pending'
-     ORDER BY p.created_at ASC`
+  const rows = unwrap(
+    await supabase
+      .from("payments")
+      .select(
+        `id, order_id, payment_type, amount, proof_image, created_at,
+         orders(order_code, total_amount, customers(name, whatsapp))`
+      )
+      .eq("verification_status", "pending")
+      .order("created_at", { ascending: true })
   );
-  return rows;
+
+  return rows.map((row) => ({
+    id: row.id,
+    order_id: row.order_id,
+    payment_type: row.payment_type,
+    amount: row.amount,
+    proof_image: row.proof_image,
+    created_at: row.created_at,
+    order_code: row.orders?.order_code ?? null,
+    total_amount: row.orders?.total_amount ?? null,
+    customer_name: row.orders?.customers?.name ?? null,
+    whatsapp: row.orders?.customers?.whatsapp ?? null,
+  }));
 };
 
-export const approvePaymentTx = async (client, { paymentId, adminId, note }) => {
-  const { rows: prows } = await client.query(
-    `UPDATE payments SET verification_status = 'approved', verified_by = $2,
-       verification_note = $3, verified_at = NOW()
-     WHERE id = $1 AND verification_status = 'pending' RETURNING *`,
-    [paymentId, adminId, note || null]
-  );
-  const payment = prows[0];
-  if (!payment) return null;
-
-  const order = await findOrderForUpdate(client, payment.order_id);
-  const amountPaid = Math.round((Number(order.amount_paid) + Number(payment.amount)) * 100) / 100;
-  const remaining = Math.max(0, Math.round((Number(order.total_amount) - amountPaid) * 100) / 100);
-
-  let paymentStatus = "unpaid";
-  if (amountPaid >= Number(order.total_amount)) paymentStatus = "paid";
-  else if (amountPaid > 0) paymentStatus = "partially_paid";
-
-  // DP disetujui -> pesanan dikonfirmasi & masuk antrean produksi.
-  // Pelunasan (lunas) -> tetap confirmed, menunggu penyerahan.
-  let orderStatus = order.order_status;
-  if (["waiting_payment", "waiting_verification"].includes(orderStatus)) {
-    orderStatus = "confirmed";
-  }
-
-  await client.query(
-    `UPDATE orders SET amount_paid = $2, remaining_amount = $3,
-       payment_status = $4, order_status = $5, updated_at = NOW()
-     WHERE id = $1`,
-    [order.id, amountPaid, remaining, paymentStatus, orderStatus]
+export const approvePaymentRpc = async ({ paymentId, adminId, note }) =>
+  unwrap(
+    await supabase.rpc("rpc_approve_payment", {
+      p_payment_id: Number(paymentId),
+      p_admin_id: Number(adminId),
+      p_note: note || null,
+    })
   );
 
-  await client.query(
-    `INSERT INTO order_status_history (order_id, status, description, changed_by)
-     VALUES ($1, $2, $3, $4)`,
-    [order.id, orderStatus, `Pembayaran ${payment.payment_type} Rp${payment.amount} disetujui`, adminId]
+export const rejectPaymentRpc = async ({ paymentId, adminId, note }) =>
+  unwrap(
+    await supabase.rpc("rpc_reject_payment", {
+      p_payment_id: Number(paymentId),
+      p_admin_id: Number(adminId),
+      p_note: note || null,
+    })
   );
-
-  return { payment, amountPaid, remaining, paymentStatus, orderStatus };
-};
-
-export const rejectPaymentTx = async (client, { paymentId, adminId, note }) => {
-  const { rows } = await client.query(
-    `UPDATE payments SET verification_status = 'rejected', verified_by = $2,
-       verification_note = $3, verified_at = NOW()
-     WHERE id = $1 AND verification_status = 'pending' RETURNING *`,
-    [paymentId, adminId, note || "Bukti pembayaran ditolak"]
-  );
-  const payment = rows[0];
-  if (!payment) return null;
-
-  const order = await findOrderForUpdate(client, payment.order_id);
-  // Kembalikan ke menunggu pembayaran agar pelanggan dapat unggah ulang.
-  if (["waiting_verification"].includes(order.order_status)) {
-    await client.query(
-      `UPDATE orders SET order_status = 'waiting_payment', updated_at = NOW() WHERE id = $1`,
-      [order.id]
-    );
-    await client.query(
-      `INSERT INTO order_status_history (order_id, status, description, changed_by)
-       VALUES ($1, 'waiting_payment', $2, $3)`,
-      [order.id, `Pembayaran ditolak: ${note || "-"}`, adminId]
-    );
-  }
-  return payment;
-};
-
-// Set status order -> waiting_verification saat pelanggan unggah bukti.
-export const markWaitingVerificationTx = async (client, orderId) => {
-  await client.query(
-    `UPDATE orders SET order_status = 'waiting_verification', updated_at = NOW()
-     WHERE id = $1 AND order_status = 'waiting_payment'`,
-    [orderId]
-  );
-};

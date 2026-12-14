@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import { env } from "./config/env.js";
+import { checkSupabaseConnection } from "./config/database.js";
 import { errorMiddleware, notFound } from "./middlewares/error.middleware.js";
 
 import authRoutes from "./routes/auth.routes.js";
@@ -20,8 +21,20 @@ app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true }));
 app.use("/uploads", express.static("uploads"));
 
-app.get("/api/v1/health", (req, res) => {
-  res.json({ success: true, data: { status: "ok", app: env.APP_NAME } });
+app.get("/api/v1/health", async (req, res) => {
+  try {
+    const db = await checkSupabaseConnection();
+    res.json({
+      success: true,
+      data: { status: "ok", app: env.APP_NAME, database: "supabase", supabase: db },
+    });
+  } catch (error) {
+    res.status(503).json({
+      success: false,
+      message: "Koneksi Supabase bermasalah",
+      details: error.message,
+    });
+  }
 });
 
 app.use("/api/v1/auth", authRoutes);

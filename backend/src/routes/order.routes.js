@@ -16,9 +16,10 @@ router.post(
   })
 );
 
-// Pelacakan publik: kode pesanan + WhatsApp (tidak perlu login)
+// Pelacakan pesanan (khusus pelanggan yang login)
 router.get(
   "/track",
+  authenticateCustomer,
   asyncHandler(async (req, res) => {
     success(res, await service.track(req.query));
   })

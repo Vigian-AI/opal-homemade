@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { asyncHandler } from "../middlewares/error.middleware.js";
+import { ApiError, asyncHandler } from "../middlewares/error.middleware.js";
 import { authenticateCustomer, optionalCustomerAuth } from "../middlewares/customerAuth.middleware.js";
 import { requireFields } from "../validators/common.validator.js";
 import { created, success } from "../utils/response.js";
@@ -13,7 +13,7 @@ router.post(
   asyncHandler(async (req, res) => {
     requireFields(req.body, ["name", "whatsapp", "password"]);
     const result = await customerAuthService.register(req.body);
-    created(res, result, "Registrasi berhasil. Silakan verifikasi email/telepon Anda.");
+    created(res, result, "Registrasi berhasil");
   })
 );
 
@@ -42,7 +42,7 @@ router.get(
   "/verify/email",
   asyncHandler(async (req, res) => {
     const { token } = req.query;
-    if (!token) throw new (require("../middlewares/error.middleware.js").ApiError)(400, "Token diperlukan");
+    if (!token) throw new ApiError(400, "Token diperlukan");
     const result = await customerAuthService.verifyEmail(token);
     success(res, result);
   })
@@ -53,7 +53,7 @@ router.get(
   "/verify/phone",
   asyncHandler(async (req, res) => {
     const { token } = req.query;
-    if (!token) throw new (require("../middlewares/error.middleware.js").ApiError)(400, "Token diperlukan");
+    if (!token) throw new ApiError(400, "Token diperlukan");
     const result = await customerAuthService.verifyPhone(token);
     success(res, result);
   })

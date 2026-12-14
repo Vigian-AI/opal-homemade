@@ -1,5 +1,4 @@
 import { ApiError } from "../middlewares/error.middleware.js";
-import { withTransaction } from "../config/database.js";
 import * as repo from "../repositories/payment.repository.js";
 import { findOrderById } from "../repositories/order.repository.js";
 
@@ -28,25 +27,21 @@ export const submitPayment = async (payload, file) => {
 
   const proofImage = `/uploads/${file.filename}`;
 
-  return withTransaction(async (client) => {
-    const payment = await repo.insertPayment(client, {
-      order_id: Number(order_id),
-      bank_account_id,
-      payment_type,
-      amount,
-      proof_image: proofImage,
-      transfer_reference,
-    });
-    await repo.markWaitingVerificationTx(client, Number(order_id));
-    return payment;
+  return repo.submitPaymentRpc({
+    order_id: Number(order_id),
+    bank_account_id,
+    payment_type,
+    amount,
+    proof_image: proofImage,
+    transfer_reference,
   });
 };
 
 export const approve = async (paymentId, adminId, note) =>
-  withTransaction((client) => repo.approvePaymentTx(client, { paymentId, adminId, note }));
+  repo.approvePaymentRpc({ paymentId, adminId, note });
 
 export const reject = async (paymentId, adminId, note) =>
-  withTransaction((client) => repo.rejectPaymentTx(client, { paymentId, adminId, note }));
+  repo.rejectPaymentRpc({ paymentId, adminId, note });
 
 export const detail = async (id) => {
   const payment = await repo.findPaymentById(id);

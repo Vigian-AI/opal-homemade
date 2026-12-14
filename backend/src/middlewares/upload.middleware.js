@@ -29,3 +29,10 @@ export const uploadImage = multer({
   fileFilter,
   limits: { fileSize: 5 * 1024 * 1024 },
 }).single("image");
+
+// Memory storage untuk unggahan gambar produk langsung ke Supabase Storage
+export const uploadProductImage = multer({
+  storage: multer.memoryStorage(),
+  fileFilter,
+  limits: { fileSize: 5 * 1024 * 1024 },
+}).single("image");

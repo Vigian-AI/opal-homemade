@@ -33,11 +33,7 @@ export const register = async ({ name, whatsapp, email, password, authProvider =
   // Hash password
   const password_hash = await bcrypt.hash(password, 10);
 
-  // Generate verification token
-  const verification_token = crypto.randomBytes(32).toString("hex");
-  const verification_expires = new Date(Date.now() + VERIFICATION_EXPIRY_HOURS * 60 * 60 * 1000);
-
-  // Create customer
+  // Create customer (active immediately without verification)
   const customer = await repo.createCustomer({
     name,
     whatsapp,
@@ -45,17 +41,6 @@ export const register = async ({ name, whatsapp, email, password, authProvider =
     password_hash,
     auth_provider: authProvider,
   });
-
-  // Set verification token
-  await repo.setVerificationToken(customer.id, verification_token, verification_expires);
-
-  // Send verification email if email provided
-  if (email) {
-    await sendVerificationEmail(email, verification_token, customer.name);
-  }
-
-  // Send verification SMS (placeholder - implement with SMS provider)
-  await sendVerificationSMS(whatsapp, verification_token);
 
   // Generate token for auto-login after registration
   const token = signCustomerToken(customer);
@@ -71,7 +56,7 @@ export const register = async ({ name, whatsapp, email, password, authProvider =
       auth_provider: customer.auth_provider,
     },
     token,
-    requiresVerification: true,
+    requiresVerification: false,
   };
 };
 
@@ -182,11 +167,6 @@ export const updateProfile = async (id, { name, email }) => {
     if (existing && existing.id !== id) {
       throw new ApiError(409, "Email sudah digunakan");
     }
-    // If email changed, require re-verification
-    const verification_token = crypto.randomBytes(32).toString("hex");
-    const verification_expires = new Date(Date.now() + VERIFICATION_EXPIRY_HOURS * 60 * 60 * 1000);
-    await repo.setVerificationToken(id, verification_token, verification_expires);
-    await sendVerificationEmail(email, verification_token, name || customer.name);
   }
 
   return repo.updateCustomer(id, { name, email: email?.toLowerCase() });
@@ -197,7 +177,7 @@ export const changePassword = async (id, currentPassword, newPassword) => {
     throw new ApiError(400, "Password baru minimal 6 karakter");
   }
 
-  const customer = await repo.findById(id);
+  const customer = await repo.findByIdWithPassword(id);
   if (!customer || !customer.password_hash) {
     throw new ApiError(404, "Customer tidak ditemukan");
   }

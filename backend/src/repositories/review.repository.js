@@ -1,108 +1,147 @@
-import { query } from "../config/database.js";
+import { supabase, unwrap } from "../config/database.js";
 
 export const listByProduct = async (productId) => {
-  const { rows } = await query(
-    `SELECT r.id, r.author_name, r.rating, r.comment, r.is_verified, r.created_at,
-       pv.variant_name
-     FROM product_reviews r
-     LEFT JOIN product_variants pv ON pv.id = r.variant_id
-     WHERE r.product_id = $1
-     ORDER BY r.created_at DESC`,
-    [productId]
+  const rows = unwrap(
+    await supabase
+      .from("product_reviews")
+      .select(
+        "id, author_name, rating, comment, is_verified, created_at, product_variants(variant_name)"
+      )
+      .eq("product_id", productId)
+      .order("created_at", { ascending: false })
   );
-  return rows;
+
+  return rows.map(({ product_variants, ...rest }) => ({
+    ...rest,
+    variant_name: product_variants?.variant_name ?? null,
+  }));
 };
 
 export const ratingSummary = async (productId) => {
-  const { rows } = await query(
-    `SELECT COUNT(*)::int AS count,
-       COALESCE(ROUND(AVG(rating)::numeric, 1), 0) AS average
-     FROM product_reviews WHERE product_id = $1`,
-    [productId]
+  const rows = unwrap(
+    await supabase
+      .from("product_reviews")
+      .select("rating")
+      .eq("product_id", productId)
   );
-  return rows[0];
+
+  const count = rows.length;
+  if (count === 0) return { count: 0, average: 0 };
+
+  const sum = rows.reduce((acc, r) => acc + Number(r.rating), 0);
+  const average = Math.round((sum / count) * 10) / 10;
+  return { count, average };
+};
+
+const extractVerifiedPurchase = (orders, productId) => {
+  const targetId = Number(productId);
+  for (const o of orders) {
+    const items = (o.order_items || []).sort((a, b) => Number(a.id) - Number(b.id));
+    for (const oi of items) {
+      if (Number(oi.product_variants?.product_id) === targetId) {
+        return {
+          order_id: o.id,
+          customer_id: o.customer_id,
+          variant_id: oi.variant_id,
+          product_name: oi.product_name,
+          variant_name: oi.variant_name,
+          customer_name: o.customers?.name ?? null,
+        };
+      }
+    }
+  }
+  return null;
 };
 
 // Cari pesanan yang cocok (kode + whatsapp) dan memuat produk tsb, serta sudah lunas.
 export const findVerifiedPurchase = async (orderCode, whatsapp, productId) => {
-  const { rows } = await query(
-    `SELECT o.id AS order_id, o.customer_id, oi.variant_id,
-       oi.product_name, oi.variant_name, c.name AS customer_name
-     FROM orders o
-     JOIN customers c ON c.id = o.customer_id
-     JOIN order_items oi ON oi.order_id = o.id
-     JOIN product_variants pv ON pv.id = oi.variant_id
-     WHERE o.order_code = $1
-       AND c.whatsapp = $2
-       AND pv.product_id = $3
-       AND o.payment_status = 'paid'
-     ORDER BY oi.id ASC
-     LIMIT 1`,
-    [orderCode, whatsapp, productId]
+  const rows = unwrap(
+    await supabase
+      .from("orders")
+      .select(
+        `id, customer_id, created_at,
+         customers!inner(name, whatsapp),
+         order_items!inner(id, variant_id, product_name, variant_name, product_variants!inner(product_id))`
+      )
+      .eq("order_code", orderCode)
+      .eq("customers.whatsapp", whatsapp)
+      .eq("payment_status", "paid")
+      .eq("order_items.product_variants.product_id", Number(productId))
   );
-  return rows[0] || null;
+
+  return extractVerifiedPurchase(rows, productId);
 };
 
 // Cari pembelian terverifikasi berdasarkan order_id dan customer_id
 export const findVerifiedPurchaseByOrderId = async (orderId, customerId, productId) => {
-  const { rows } = await query(
-    `SELECT o.id AS order_id, o.customer_id, oi.variant_id,
-       oi.product_name, oi.variant_name, c.name AS customer_name
-     FROM orders o
-     JOIN customers c ON c.id = o.customer_id
-     JOIN order_items oi ON oi.order_id = o.id
-     JOIN product_variants pv ON pv.id = oi.variant_id
-     WHERE o.id = $1
-       AND o.customer_id = $2
-       AND pv.product_id = $3
-       AND o.payment_status = 'paid'
-     ORDER BY oi.id ASC
-     LIMIT 1`,
-    [orderId, customerId, productId]
+  const rows = unwrap(
+    await supabase
+      .from("orders")
+      .select(
+        `id, customer_id, created_at,
+         customers!inner(name),
+         order_items!inner(id, variant_id, product_name, variant_name, product_variants!inner(product_id))`
+      )
+      .eq("id", Number(orderId))
+      .eq("customer_id", Number(customerId))
+      .eq("payment_status", "paid")
+      .eq("order_items.product_variants.product_id", Number(productId))
   );
-  return rows[0] || null;
+
+  return extractVerifiedPurchase(rows, productId);
 };
 
 // Cari pembelian terverifikasi mana pun oleh customer untuk produk ini
 export const findVerifiedPurchaseByCustomer = async (customerId, productId) => {
-  const { rows } = await query(
-    `SELECT o.id AS order_id, o.customer_id, oi.variant_id,
-       oi.product_name, oi.variant_name, c.name AS customer_name
-     FROM orders o
-     JOIN customers c ON c.id = o.customer_id
-     JOIN order_items oi ON oi.order_id = o.id
-     JOIN product_variants pv ON pv.id = oi.variant_id
-     WHERE o.customer_id = $1
-       AND pv.product_id = $2
-       AND o.payment_status = 'paid'
-     ORDER BY o.created_at DESC
-     LIMIT 1`,
-    [customerId, productId]
+  const rows = unwrap(
+    await supabase
+      .from("orders")
+      .select(
+        `id, customer_id, created_at,
+         customers!inner(name),
+         order_items!inner(id, variant_id, product_name, variant_name, product_variants!inner(product_id))`
+      )
+      .eq("customer_id", Number(customerId))
+      .eq("payment_status", "paid")
+      .eq("order_items.product_variants.product_id", Number(productId))
+      .order("created_at", { ascending: false })
   );
-  return rows[0] || null;
+
+  return extractVerifiedPurchase(rows, productId);
 };
 
-export const createReview = async (data) => {
-  const { rows } = await query(
-    `INSERT INTO product_reviews
-     (product_id, order_id, customer_id, variant_id, author_name, rating, comment, is_verified)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,TRUE)
-     RETURNING id, author_name, rating, comment, is_verified, created_at`,
-    [data.product_id, data.order_id, data.customer_id, data.variant_id, data.author_name, data.rating, data.comment || null]
+export const createReview = async (data) =>
+  unwrap(
+    await supabase
+      .from("product_reviews")
+      .insert({
+        product_id: data.product_id,
+        order_id: data.order_id,
+        customer_id: data.customer_id,
+        variant_id: data.variant_id,
+        author_name: data.author_name,
+        rating: data.rating,
+        comment: data.comment || null,
+        is_verified: true,
+      })
+      .select("id, author_name, rating, comment, is_verified, created_at")
+      .single()
   );
-  return rows[0];
-};
 
 export const listAll = async () => {
-  const { rows } = await query(
-    `SELECT r.*, p.name AS product_name
-     FROM product_reviews r
-     JOIN products p ON p.id = r.product_id
-     ORDER BY r.created_at DESC`
+  const rows = unwrap(
+    await supabase
+      .from("product_reviews")
+      .select("*, products(name)")
+      .order("created_at", { ascending: false })
   );
-  return rows;
+
+  return rows.map(({ products, ...rest }) => ({
+    ...rest,
+    product_name: products?.name ?? null,
+  }));
 };
 
 export const deleteReview = async (id) => {
-  await query("DELETE FROM product_reviews WHERE id = $1", [id]);
+  unwrap(await supabase.from("product_reviews").delete().eq("id", id));
 };

@@ -1,83 +1,79 @@
-import { query } from "../config/database.js";
+import { supabase, unwrap } from "../config/database.js";
 import { getMinimumOrderDate } from "../utils/date.util.js";
 
 export const listAvailable = async (minimumDays = 3) => {
   const minDate = getMinimumOrderDate(minimumDays);
-  const { rows } = await query(
-    `SELECT id, schedule_date, start_time, end_time, capacity, reserved_orders,
-       (capacity - reserved_orders) AS remaining
-     FROM order_schedules
-     WHERE is_active = TRUE
-       AND schedule_date >= $1
-       AND reserved_orders < capacity
-     ORDER BY schedule_date ASC, start_time ASC`,
-    [minDate]
+  const rows = unwrap(
+    await supabase
+      .from("order_schedules")
+      .select("id, schedule_date, start_time, end_time, capacity, reserved_orders")
+      .eq("is_active", true)
+      .gte("schedule_date", minDate)
+      .order("schedule_date", { ascending: true })
+      .order("start_time", { ascending: true })
   );
-  return rows;
+
+  return rows
+    .filter((s) => Number(s.reserved_orders) < Number(s.capacity))
+    .map((s) => ({
+      ...s,
+      remaining: Number(s.capacity) - Number(s.reserved_orders),
+    }));
 };
 
 export const listAll = async () => {
-  const { rows } = await query(
-    `SELECT id, schedule_date, start_time, end_time, capacity, reserved_orders,
-       (capacity - reserved_orders) AS remaining, is_active
-     FROM order_schedules
-     ORDER BY schedule_date DESC, start_time ASC`
+  const rows = unwrap(
+    await supabase
+      .from("order_schedules")
+      .select("id, schedule_date, start_time, end_time, capacity, reserved_orders, is_active")
+      .order("schedule_date", { ascending: false })
+      .order("start_time", { ascending: true })
   );
-  return rows;
-};
 
-export const findByIdForUpdate = async (client, id) => {
-  const { rows } = await client.query(
-    `SELECT * FROM order_schedules WHERE id = $1 FOR UPDATE`,
-    [id]
-  );
-  return rows[0] || null;
-};
-
-export const reserveSlot = async (client, id) => {
-  const { rowCount } = await client.query(
-    `UPDATE order_schedules
-     SET reserved_orders = reserved_orders + 1
-     WHERE id = $1 AND is_active = TRUE AND reserved_orders < capacity`,
-    [id]
-  );
-  return rowCount;
-};
-
-export const releaseSlot = async (client, id) => {
-  await client.query(
-    `UPDATE order_schedules
-     SET reserved_orders = GREATEST(reserved_orders - 1, 0)
-     WHERE id = $1`,
-    [id]
-  );
+  return rows.map((s) => ({
+    ...s,
+    remaining: Number(s.capacity) - Number(s.reserved_orders),
+  }));
 };
 
 export const createSchedule = async (data) => {
   const { schedule_date, start_time, end_time, capacity } = data;
-  const { rows } = await query(
-    `INSERT INTO order_schedules (schedule_date, start_time, end_time, capacity)
-     VALUES ($1, $2, $3, $4) RETURNING *`,
-    [schedule_date, start_time, end_time, capacity]
+  return unwrap(
+    await supabase
+      .from("order_schedules")
+      .insert({ schedule_date, start_time, end_time, capacity })
+      .select("*")
+      .single()
   );
-  return rows[0];
 };
 
-export const setScheduleActive = async (id, isActive) => {
-  const { rows } = await query(
-    "UPDATE order_schedules SET is_active = $2 WHERE id = $1 RETURNING *",
-    [id, isActive]
+export const setScheduleActive = async (id, isActive) =>
+  unwrap(
+    await supabase
+      .from("order_schedules")
+      .update({ is_active: isActive })
+      .eq("id", id)
+      .select("*")
+      .maybeSingle()
   );
-  return rows[0];
-};
 
 export const deleteSchedule = async (id) => {
-  await query("DELETE FROM order_schedules WHERE id = $1", [id]);
+  unwrap(await supabase.from("order_schedules").delete().eq("id", id));
 };
 
 export const getPreorderRules = async () => {
-  const { rows } = await query(
-    `SELECT setting_value FROM store_settings WHERE setting_key = 'preorder_rules'`
+  const row = unwrap(
+    await supabase
+      .from("store_settings")
+      .select("setting_value")
+      .eq("setting_key", "preorder_rules")
+      .maybeSingle()
   );
-  return rows[0]?.setting_value || { minimum_days: 3, dp_percentage: 50, payment_expiry_hours: 2 };
+  return (
+    row?.setting_value || {
+      minimum_days: 3,
+      dp_percentage: 50,
+      payment_expiry_hours: 2,
+    }
+  );
 };

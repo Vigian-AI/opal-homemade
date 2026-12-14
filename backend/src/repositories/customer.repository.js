@@ -1,113 +1,169 @@
-import { query } from "../config/database.js";
+import { supabase, unwrap } from "../config/database.js";
 
-export const findByEmail = async (email) => {
-  const { rows } = await query("SELECT * FROM customers WHERE email = $1 LIMIT 1", [email.toLowerCase()]);
-  return rows[0] || null;
-};
+const PUBLIC_FIELDS =
+  "id, name, whatsapp, email, email_verified, phone_verified, auth_provider, created_at";
 
-export const findByPhone = async (phone) => {
-  const { rows } = await query("SELECT * FROM customers WHERE whatsapp = $1 LIMIT 1", [phone]);
-  return rows[0] || null;
-};
-
-export const findById = async (id) => {
-  const { rows } = await query(
-    `SELECT id, name, whatsapp, email, email_verified, phone_verified, auth_provider, created_at 
-     FROM customers WHERE id = $1`,
-    [id]
+export const findByEmail = async (email) =>
+  unwrap(
+    await supabase
+      .from("customers")
+      .select("*")
+      .eq("email", email.toLowerCase())
+      .maybeSingle()
   );
-  return rows[0] || null;
-};
 
-export const findByVerificationToken = async (token) => {
-  const { rows } = await query(
-    `SELECT * FROM customers WHERE verification_token = $1 AND verification_expires > NOW() LIMIT 1`,
-    [token]
+export const findByPhone = async (phone) =>
+  unwrap(
+    await supabase
+      .from("customers")
+      .select("*")
+      .eq("whatsapp", phone)
+      .order("id", { ascending: true })
+      .limit(1)
+      .maybeSingle()
   );
-  return rows[0] || null;
-};
 
-export const createCustomer = async ({ name, whatsapp, email, password_hash, auth_provider = "local" }) => {
-  const { rows } = await query(
-    `INSERT INTO customers (name, whatsapp, email, password_hash, auth_provider)
-     VALUES ($1, $2, $3, $4, $5)
-     RETURNING id, name, whatsapp, email, email_verified, phone_verified, auth_provider, created_at`,
-    [name, whatsapp, email?.toLowerCase() || null, password_hash, auth_provider]
+export const findById = async (id) =>
+  unwrap(
+    await supabase
+      .from("customers")
+      .select(PUBLIC_FIELDS)
+      .eq("id", id)
+      .maybeSingle()
   );
-  return rows[0];
-};
+
+export const findByIdWithPassword = async (id) =>
+  unwrap(
+    await supabase
+      .from("customers")
+      .select("*")
+      .eq("id", id)
+      .maybeSingle()
+  );
+
+export const findByVerificationToken = async (token) =>
+  unwrap(
+    await supabase
+      .from("customers")
+      .select("*")
+      .eq("verification_token", token)
+      .gt("verification_expires", new Date().toISOString())
+      .maybeSingle()
+  );
+
+export const createCustomer = async ({
+  name,
+  whatsapp,
+  email,
+  password_hash,
+  auth_provider = "local",
+}) =>
+  unwrap(
+    await supabase
+      .from("customers")
+      .insert({
+        name,
+        whatsapp,
+        email: email?.toLowerCase() || null,
+        password_hash,
+        auth_provider,
+        email_verified: Boolean(email),
+        phone_verified: true,
+      })
+      .select(PUBLIC_FIELDS)
+      .single()
+  );
 
 export const updateCustomer = async (id, updates) => {
-  const fields = [];
-  const values = [id];
-  let paramIndex = 2;
-
+  const payload = {};
   for (const [key, value] of Object.entries(updates)) {
     if (value !== undefined) {
-      fields.push(`${key} = $${paramIndex}`);
-      values.push(value);
-      paramIndex++;
+      payload[key] = value;
     }
   }
 
-  if (fields.length === 0) return null;
+  if (Object.keys(payload).length === 0) return null;
+  payload.updated_at = new Date().toISOString();
 
-  fields.push("updated_at = NOW()");
-
-  const { rows } = await query(
-    `UPDATE customers SET ${fields.join(", ")} WHERE id = $1 
-     RETURNING id, name, whatsapp, email, email_verified, phone_verified, auth_provider, created_at`,
-    values
+  return unwrap(
+    await supabase
+      .from("customers")
+      .update(payload)
+      .eq("id", id)
+      .select(PUBLIC_FIELDS)
+      .maybeSingle()
   );
-  return rows[0] || null;
 };
 
-export const setVerificationToken = async (id, token, expiresAt) => {
-  const { rows } = await query(
-    `UPDATE customers SET verification_token = $2, verification_expires = $3, updated_at = NOW() 
-     WHERE id = $1 RETURNING id`,
-    [id, token, expiresAt]
+export const setVerificationToken = async (id, token, expiresAt) =>
+  unwrap(
+    await supabase
+      .from("customers")
+      .update({
+        verification_token: token,
+        verification_expires:
+          expiresAt instanceof Date ? expiresAt.toISOString() : expiresAt,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", id)
+      .select("id")
+      .maybeSingle()
   );
-  return rows[0] || null;
-};
 
-export const verifyEmail = async (id) => {
-  const { rows } = await query(
-    `UPDATE customers SET email_verified = TRUE, verification_token = NULL, verification_expires = NULL, updated_at = NOW() 
-     WHERE id = $1 RETURNING id, email_verified`,
-    [id]
+export const verifyEmail = async (id) =>
+  unwrap(
+    await supabase
+      .from("customers")
+      .update({
+        email_verified: true,
+        verification_token: null,
+        verification_expires: null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", id)
+      .select("id, email_verified")
+      .maybeSingle()
   );
-  return rows[0] || null;
-};
 
-export const verifyPhone = async (id) => {
-  const { rows } = await query(
-    `UPDATE customers SET phone_verified = TRUE, updated_at = NOW() 
-     WHERE id = $1 RETURNING id, phone_verified`,
-    [id]
+export const verifyPhone = async (id) =>
+  unwrap(
+    await supabase
+      .from("customers")
+      .update({
+        phone_verified: true,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", id)
+      .select("id, phone_verified")
+      .maybeSingle()
   );
-  return rows[0] || null;
-};
 
-export const updatePassword = async (id, password_hash) => {
-  const { rows } = await query(
-    `UPDATE customers SET password_hash = $2, updated_at = NOW() WHERE id = $1 RETURNING id`,
-    [id, password_hash]
+export const updatePassword = async (id, password_hash) =>
+  unwrap(
+    await supabase
+      .from("customers")
+      .update({
+        password_hash,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", id)
+      .select("id")
+      .maybeSingle()
   );
-  return rows[0] || null;
-};
 
-export const findOrCreateCustomer = async (client, { name, whatsapp, email }) => {
-  const { rows: existing } = await client.query(
-    "SELECT * FROM customers WHERE whatsapp = $1 LIMIT 1",
-    [whatsapp]
-  );
-  if (existing[0]) return existing[0];
+export const findOrCreateCustomer = async ({ name, whatsapp, email }) => {
+  const existing = await findByPhone(whatsapp);
+  if (existing) return existing;
 
-  const { rows } = await client.query(
-    `INSERT INTO customers (name, whatsapp, email) VALUES ($1, $2, $3) 
-     RETURNING id, name, whatsapp, email, email_verified, phone_verified, auth_provider, created_at`,
-    [name, whatsapp, email?.toLowerCase() || null]
+  return unwrap(
+    await supabase
+      .from("customers")
+      .insert({
+        name,
+        whatsapp,
+        email: email?.toLowerCase() || null,
+      })
+      .select(PUBLIC_FIELDS)
+      .single()
   );
-  return rows[0];
 };

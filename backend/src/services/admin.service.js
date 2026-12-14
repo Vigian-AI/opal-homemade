@@ -1,15 +1,14 @@
 import { ApiError } from "../middlewares/error.middleware.js";
-import { withTransaction } from "../config/database.js";
 import { findOrderById } from "../repositories/order.repository.js";
 import * as adminRepo from "../repositories/admin.repository.js";
 import * as reportRepo from "../repositories/report.repository.js";
 import * as productService from "./product.service.js";
 
 const VALID_NEXT = {
-  waiting_payment: ["waiting_verification", "cancelled", "expired"],
-  waiting_verification: ["confirmed", "cancelled"],
-  confirmed: ["in_production", "cancelled"],
-  in_production: ["ready", "cancelled"],
+  waiting_payment: ["waiting_verification", "confirmed", "in_production", "cancelled", "expired"],
+  waiting_verification: ["confirmed", "in_production", "cancelled"],
+  confirmed: ["in_production", "shipping", "cancelled"],
+  in_production: ["shipping", "ready", "completed", "cancelled"],
   ready: ["shipping", "completed"],
   shipping: ["completed"],
   completed: [],
@@ -24,12 +23,11 @@ export const updateOrderStatus = async (id, status, note, adminId) => {
   if (!allowed.includes(status)) {
     throw new ApiError(400, `Tidak dapat mengubah status ${order.order_status} -> ${status}`);
   }
-  return withTransaction((client) => adminRepo.updateOrderStatusTx(client, id, status, note, adminId));
+  return adminRepo.updateOrderStatus(id, status, note, adminId);
 };
 
 export const listDeliveries = () => adminRepo.listDeliveries();
-export const updateDelivery = (id, data) =>
-  withTransaction((client) => adminRepo.updateDeliveryTx(client, id, data));
+export const updateDelivery = (id, data) => adminRepo.updateDelivery(id, data);
 
 export const listCustomers = (search) => adminRepo.listCustomers(search);
 

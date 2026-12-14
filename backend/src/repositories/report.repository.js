@@ -1,100 +1,196 @@
-import { query } from "../config/database.js";
+import { supabase, unwrap } from "../config/database.js";
+import { addDays, todayInJakarta } from "../utils/date.util.js";
+
+const toJakartaDate = (isoString) => {
+  if (!isoString) return null;
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(isoString));
+};
+
+const startOfTodayIso = () => `${todayInJakarta()}T00:00:00+07:00`;
 
 export const totalOrdersToday = async () => {
-  const { rows } = await query(
-    `SELECT COUNT(*)::int AS total FROM orders
-     WHERE created_at >= date_trunc('day', NOW()) AND order_status <> 'cancelled'`
-  );
-  return rows[0].total;
+  const { count, error } = await supabase
+    .from("orders")
+    .select("id", { count: "exact", head: true })
+    .gte("created_at", startOfTodayIso())
+    .neq("order_status", "cancelled");
+
+  if (error) unwrap({ data: null, error });
+  return count || 0;
 };
 
 export const totalIncomeToday = async () => {
-  const { rows } = await query(
-    `SELECT COALESCE(SUM(amount),0) AS total FROM payments
-     WHERE verification_status = 'approved' AND payment_type IN ('dp','settlement')
-       AND verified_at >= date_trunc('day', NOW())`
+  const rows = unwrap(
+    await supabase
+      .from("payments")
+      .select("amount")
+      .eq("verification_status", "approved")
+      .in("payment_type", ["dp", "settlement"])
+      .gte("verified_at", startOfTodayIso())
   );
-  return Number(rows[0].total);
+
+  return rows.reduce((sum, r) => sum + Number(r.amount || 0), 0);
 };
 
 export const countByStatus = async () => {
-  const { rows } = await query(
-    `SELECT order_status, COUNT(*)::int AS total FROM orders GROUP BY order_status`
-  );
-  return rows;
+  const rows = unwrap(await supabase.from("orders").select("order_status"));
+  const map = new Map();
+  for (const r of rows) {
+    map.set(r.order_status, (map.get(r.order_status) || 0) + 1);
+  }
+  return Array.from(map.entries()).map(([order_status, total]) => ({
+    order_status,
+    total,
+  }));
 };
 
 export const countByPaymentStatus = async () => {
-  const { rows } = await query(
-    `SELECT payment_status, COUNT(*)::int AS total, COALESCE(SUM(remaining_amount),0) AS outstanding
-     FROM orders GROUP BY payment_status`
+  const rows = unwrap(
+    await supabase.from("orders").select("payment_status, remaining_amount")
   );
-  return rows;
+  const map = new Map();
+  for (const r of rows) {
+    const cur = map.get(r.payment_status) || {
+      payment_status: r.payment_status,
+      total: 0,
+      outstanding: 0,
+    };
+    cur.total += 1;
+    cur.outstanding += Number(r.remaining_amount || 0);
+    map.set(r.payment_status, cur);
+  }
+  return Array.from(map.values());
 };
 
 export const salesByDay = async (days = 7) => {
-  const { rows } = await query(
-    `SELECT d::date AS date, COALESCE(SUM(p.amount),0) AS total
-     FROM generate_series(date_trunc('day', NOW()) - ($1::int - 1) * INTERVAL '1 day',
-                          date_trunc('day', NOW()), INTERVAL '1 day') AS d
-     LEFT JOIN payments p
-       ON p.verification_status = 'approved' AND p.payment_type IN ('dp','settlement')
-       AND date_trunc('day', p.verified_at) = d
-     GROUP BY d ORDER BY d`,
-    [days]
+  const count = Math.max(1, Number(days) || 7);
+  const today = todayInJakarta();
+  const startDate = addDays(today, -(count - 1));
+
+  const totalsByDate = new Map();
+  for (let i = 0; i < count; i++) {
+    totalsByDate.set(addDays(startDate, i), 0);
+  }
+
+  const rows = unwrap(
+    await supabase
+      .from("payments")
+      .select("amount, verified_at")
+      .eq("verification_status", "approved")
+      .in("payment_type", ["dp", "settlement"])
+      .gte("verified_at", `${startDate}T00:00:00+07:00`)
   );
-  return rows;
+
+  for (const r of rows) {
+    const day = toJakartaDate(r.verified_at);
+    if (day && totalsByDate.has(day)) {
+      totalsByDate.set(day, totalsByDate.get(day) + Number(r.amount || 0));
+    }
+  }
+
+  return Array.from(totalsByDate.entries()).map(([date, total]) => ({
+    date,
+    total,
+  }));
 };
 
 export const topProducts = async (limit = 10) => {
-  const { rows } = await query(
-    `SELECT oi.product_name, SUM(oi.quantity)::int AS total_sold,
-       SUM(oi.subtotal) AS total_sales
-     FROM order_items oi JOIN orders o ON o.id = oi.order_id
-     WHERE o.payment_status = 'paid' AND o.order_status <> 'cancelled'
-     GROUP BY oi.product_name ORDER BY total_sold DESC LIMIT $1`,
-    [limit]
+  const rows = unwrap(
+    await supabase
+      .from("order_items")
+      .select("product_name, quantity, subtotal, orders!inner(payment_status, order_status)")
+      .eq("orders.payment_status", "paid")
+      .neq("orders.order_status", "cancelled")
   );
-  return rows;
+
+  const map = new Map();
+  for (const r of rows) {
+    const cur = map.get(r.product_name) || {
+      product_name: r.product_name,
+      total_sold: 0,
+      total_sales: 0,
+    };
+    cur.total_sold += Number(r.quantity || 0);
+    cur.total_sales += Number(r.subtotal || 0);
+    map.set(r.product_name, cur);
+  }
+
+  return Array.from(map.values())
+    .sort((a, b) => b.total_sold - a.total_sold)
+    .slice(0, Number(limit) || 10);
 };
 
 export const byFulfillment = async () => {
-  const { rows } = await query(
-    `SELECT fulfillment_method, COUNT(*)::int AS total FROM orders
-     WHERE order_status <> 'cancelled' GROUP BY fulfillment_method`
+  const rows = unwrap(
+    await supabase
+      .from("orders")
+      .select("fulfillment_method")
+      .neq("order_status", "cancelled")
   );
-  return rows;
+
+  const map = new Map();
+  for (const r of rows) {
+    map.set(r.fulfillment_method, (map.get(r.fulfillment_method) || 0) + 1);
+  }
+  return Array.from(map.entries()).map(([fulfillment_method, total]) => ({
+    fulfillment_method,
+    total,
+  }));
 };
 
 export const outstanding = async () => {
-  const { rows } = await query(
-    `SELECT COUNT(*)::int AS unpaid_orders, COALESCE(SUM(remaining_amount),0) AS outstanding_amount
-     FROM orders WHERE payment_status IN ('unpaid','partially_paid')
-       AND order_status NOT IN ('cancelled','expired')`
+  const rows = unwrap(
+    await supabase
+      .from("orders")
+      .select("remaining_amount, order_status")
+      .in("payment_status", ["unpaid", "partially_paid"])
   );
-  return rows[0];
+
+  const active = rows.filter(
+    (r) => r.order_status !== "cancelled" && r.order_status !== "expired"
+  );
+  return {
+    unpaid_orders: active.length,
+    outstanding_amount: active.reduce(
+      (sum, r) => sum + Number(r.remaining_amount || 0),
+      0
+    ),
+  };
 };
 
 export const financeSummary = async (from, to) => {
-  const params = [];
-  let filter = "";
-  if (from && to) {
-    params.push(from, to);
-    filter = `WHERE expense_date BETWEEN $${params.length - 1} AND $${params.length}`;
+  let incomeReq = supabase
+    .from("payments")
+    .select("amount")
+    .eq("verification_status", "approved")
+    .in("payment_type", ["dp", "settlement"]);
+
+  if (from) {
+    const fromIso = /^\d{4}-\d{2}-\d{2}$/.test(from) ? `${from}T00:00:00+07:00` : from;
+    incomeReq = incomeReq.gte("verified_at", fromIso);
   }
-  const income = await query(
-    `SELECT COALESCE(SUM(amount),0) AS total FROM payments
-     WHERE verification_status='approved' AND payment_type IN ('dp','settlement')
-       AND verified_at >= COALESCE($1::timestamptz, '-infinity')
-       AND verified_at <= COALESCE($2::timestamptz, 'infinity')`,
-    [from || null, to || null]
-  );
-  const expense = await query(
-    `SELECT COALESCE(SUM(amount),0) AS total FROM expenses ${filter}`,
-    params
-  );
-  const incomeTotal = Number(income.rows[0].total);
-  const expenseTotal = Number(expense.rows[0].total);
+  if (to) {
+    const toIso = /^\d{4}-\d{2}-\d{2}$/.test(to) ? `${to}T23:59:59.999+07:00` : to;
+    incomeReq = incomeReq.lte("verified_at", toIso);
+  }
+
+  let expenseReq = supabase.from("expenses").select("amount");
+  if (from && to) {
+    expenseReq = expenseReq.gte("expense_date", from).lte("expense_date", to);
+  }
+
+  const [incomeRows, expenseRows] = await Promise.all([
+    incomeReq.then(unwrap),
+    expenseReq.then(unwrap),
+  ]);
+
+  const incomeTotal = incomeRows.reduce((sum, r) => sum + Number(r.amount || 0), 0);
+  const expenseTotal = expenseRows.reduce((sum, r) => sum + Number(r.amount || 0), 0);
   return {
     income: incomeTotal,
     expense: expenseTotal,
@@ -103,11 +199,16 @@ export const financeSummary = async (from, to) => {
 };
 
 export const recentActivity = async (limit = 10) => {
-  const { rows } = await query(
-    `SELECT h.order_id, o.order_code, h.status, h.description, h.created_at
-     FROM order_status_history h JOIN orders o ON o.id = h.order_id
-     ORDER BY h.created_at DESC LIMIT $1`,
-    [limit]
+  const rows = unwrap(
+    await supabase
+      .from("order_status_history")
+      .select("id, order_id, status, description, created_at, orders(order_code)")
+      .order("created_at", { ascending: false })
+      .limit(Number(limit) || 10)
   );
-  return rows;
+
+  return rows.map(({ orders, ...rest }) => ({
+    ...rest,
+    order_code: orders?.order_code ?? null,
+  }));
 };

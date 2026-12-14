@@ -2,7 +2,7 @@ import { Router } from "express";
 import { asyncHandler, ApiError } from "../middlewares/error.middleware.js";
 import { authenticate } from "../middlewares/auth.middleware.js";
 import { authorize } from "../middlewares/role.middleware.js";
-import { uploadImage } from "../middlewares/upload.middleware.js";
+import { uploadProductImage } from "../middlewares/upload.middleware.js";
 import { requireFields } from "../validators/common.validator.js";
 import { created, success } from "../utils/response.js";
 
@@ -206,19 +206,47 @@ router.get(
 );
 
 router.post(
+  "/products/upload-image",
+  authorize("owner", "admin"),
+  uploadProductImage,
+  asyncHandler(async (req, res) => {
+    const result = await productService.uploadStandaloneProductImage(
+      req.file,
+      req.body?.slug || req.body?.name
+    );
+    created(res, result, "Gambar produk diunggah ke Supabase Storage");
+  })
+);
+
+router.post(
   "/products",
   authorize("owner", "admin"),
+  uploadProductImage,
   asyncHandler(async (req, res) => {
     requireFields(req.body, ["name", "slug"]);
-    created(res, await productService.createProduct(req.body), "Produk dibuat");
+    created(res, await productService.createProduct(req.body, req.file), "Produk dibuat");
   })
 );
 
 router.patch(
   "/products/:id",
   authorize("owner", "admin"),
+  uploadProductImage,
   asyncHandler(async (req, res) => {
-    success(res, await productService.updateProduct(req.params.id, req.body));
+    success(res, await productService.updateProduct(req.params.id, req.body, req.file));
+  })
+);
+
+router.post(
+  "/products/:id/image",
+  authorize("owner", "admin"),
+  uploadProductImage,
+  asyncHandler(async (req, res) => {
+    success(
+      res,
+      await productService.uploadProductImage(req.params.id, req.file),
+      "Gambar produk diperbarui"
+    );
   })
 );
 
